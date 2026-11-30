@@ -5,7 +5,7 @@ import { KIND_LABEL, MAX_BOX, cardsToCsv, isDue, statusOf } from '@/lib/kugiri/c
 import { saveTextFile } from '@/lib/kugiri/platform'
 import { speak } from '@/lib/kugiri/speech'
 import type { CardKind, StudyCard } from '@/lib/kugiri/types'
-import { Button, DownloadIcon, FOREIGN_FONT, IconButton, SpeakerIcon, TrashIcon } from './ui'
+import { Button, CARD, DownloadIcon, FOREIGN_FONT, IconButton, PageTitle, Pill, SpeakButton, TrashIcon } from './ui'
 
 type Filter = 'all' | CardKind
 
@@ -16,21 +16,22 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'grammar', label: '文法' },
 ]
 
-const STATUS_LABEL = { new: '新規', learning: '学習中', mastered: '覚えた' } as const
-const STATUS_CLASS = {
-  new: 'text-text-muted border-[#2a2a2a]',
-  learning: 'text-[#d1a24a] border-[#4a3a1c]',
-  mastered: 'text-[#5fb38a] border-[#1f4434]',
+const STATUS = {
+  new: { label: '新規', className: 'bg-kg-pill text-kg-muted' },
+  learning: { label: '学習中', className: 'bg-[#fff4e0] text-[#a86500]' },
+  mastered: { label: '覚えた', className: 'bg-[#e5f8ea] text-[#16813a]' },
 } as const
 
 export default function ListView({
   cards,
+  loaded,
   onDelete,
   onStudy,
   onGoAnalyze,
   speechRate,
 }: {
   cards: StudyCard[]
+  loaded: boolean
   onDelete: (id: string) => void
   onStudy: () => void
   onGoAnalyze: () => void
@@ -38,39 +39,30 @@ export default function ListView({
 }) {
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
+  const [editing, setEditing] = useState(false)
 
-  const now = Date.now()
-  const dueCount = cards.filter((c) => isDue(c, now)).length
+  const dueCount = cards.filter((c) => isDue(c)).length
   const masteredCount = cards.filter((c) => statusOf(c) === 'mastered').length
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
     return [...cards]
       .filter((c) => filter === 'all' || c.kind === filter)
-      .filter(
-        (c) =>
-          !q ||
-          c.front.toLowerCase().includes(q) ||
-          c.back.toLowerCase().includes(q) ||
-          c.reading.toLowerCase().includes(q),
-      )
+      .filter((c) => !q || c.front.toLowerCase().includes(q) || c.back.toLowerCase().includes(q) || c.reading.toLowerCase().includes(q))
       .sort((a, b) => b.createdAt - a.createdAt)
   }, [cards, filter, query])
 
-  const exportCsv = () => {
-    // 先頭の BOM で Excel でも文字化けしないようにする
-    void saveTextFile('kugiri-cards.csv', '﻿' + cardsToCsv(cards), 'text/csv;charset=utf-8')
-  }
+  if (!loaded) return <p className="py-16 text-center text-sm text-kg-muted">読み込み中…</p>
 
   if (cards.length === 0) {
     return (
-      <div className="py-16 text-center">
-        <p className="font-noto text-lg font-bold text-text">暗記リストはまだ空です</p>
-        <p className="mx-auto mt-3 max-w-sm font-noto text-sm leading-relaxed text-text-muted">
-          テキストを解析して、気になった区切り・単語・文法の「＋」を押すとここに追加されます。
+      <div className="py-12 text-center">
+        <PageTitle title="単語帳" />
+        <p className="mx-auto max-w-sm text-sm leading-relaxed text-kg-muted">
+          まだ何もありません。文章を解析して、気になった単語・区切り・文法の「＋」を押すとここに追加されます。
         </p>
         <Button variant="primary" onClick={onGoAnalyze} className="mt-6">
-          テキストを解析する
+          文章を解析する
         </Button>
       </div>
     )
@@ -78,13 +70,28 @@ export default function ListView({
 
   return (
     <div className="pb-16">
-      <div className="mb-6 grid grid-cols-3 gap-2">
-        <Stat label="カード" value={cards.length} />
+      <PageTitle
+        title="単語帳"
+        subtitle={`保存した単語・フレーズ・文法 ${cards.length}件`}
+        right={
+          <button
+            type="button"
+            onClick={() => setEditing((v) => !v)}
+            aria-pressed={editing}
+            className={`mt-1 shrink-0 rounded-full px-4 py-2 text-sm font-bold transition ${editing ? 'bg-kg-ink text-white' : 'bg-kg-pill text-kg-muted hover:text-kg-ink'}`}
+          >
+            {editing ? '完了' : '編集'}
+          </button>
+        }
+      />
+
+      <div className="mb-4 grid grid-cols-3 gap-3">
+        <Stat label="単語帳" value={cards.length} />
         <Stat label="今日の復習" value={dueCount} highlight={dueCount > 0} />
         <Stat label="覚えた" value={masteredCount} />
       </div>
 
-      <Button variant="primary" onClick={onStudy} className="mb-8 w-full py-3 text-base">
+      <Button variant="primary" onClick={onStudy} className="mb-8 w-full py-3.5 text-base">
         {dueCount > 0 ? `今日の復習を始める（${dueCount}枚）` : 'フラッシュカードで練習する'}
       </Button>
 
@@ -94,17 +101,18 @@ export default function ListView({
             key={f.id}
             type="button"
             onClick={() => setFilter(f.id)}
-            className={`rounded-full border px-3 py-1 font-noto text-xs transition-colors ${
-              filter === f.id
-                ? 'border-accent bg-[#16243a] text-[#cfe0f6]'
-                : 'border-[#2a2a2a] text-text-muted hover:text-text'
-            }`}
+            aria-pressed={filter === f.id}
+            className={`rounded-full px-4 py-2 text-xs font-bold transition ${filter === f.id ? 'bg-kg-ink text-white' : 'bg-kg-card text-kg-muted hover:text-kg-ink'}`}
           >
             {f.label}
           </button>
         ))}
-        <Button variant="ghost" onClick={exportCsv} className="ml-auto px-2 py-1 text-xs">
-          <DownloadIcon className="h-3.5 w-3.5" /> CSV
+        <Button
+          variant="ghost"
+          onClick={() => void saveTextFile('kugiri-cards.csv', '﻿' + cardsToCsv(cards), 'text/csv;charset=utf-8')}
+          className="ml-auto px-3 py-2 text-xs"
+        >
+          <DownloadIcon className="h-4 w-4" /> CSV
         </Button>
       </div>
 
@@ -113,46 +121,42 @@ export default function ListView({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="検索（外国語・意味・読み）"
-        aria-label="暗記リストを検索"
-        className="mb-4 w-full rounded-lg border border-[#232323] bg-[#111] px-4 py-2.5 font-noto text-sm text-text placeholder:text-[#55524e] focus:border-accent focus:outline-none"
+        aria-label="単語帳を検索"
+        className="mb-4 w-full rounded-full border border-kg-line bg-kg-card px-5 py-3 text-sm placeholder:text-kg-faint focus:border-kg-purple focus:outline-none"
       />
 
       {visible.length === 0 ? (
-        <p className="py-8 text-center font-noto text-sm text-text-muted">該当するカードがありません</p>
+        <p className="py-8 text-center text-sm text-kg-muted">該当するカードがありません</p>
       ) : (
-        <ul className="divide-y divide-[#1a1a1a] rounded-xl border border-[#1e1e1e] bg-[#111]">
+        <ul className="space-y-4">
           {visible.map((c) => {
-            const status = statusOf(c)
+            const status = STATUS[statusOf(c)]
             return (
-              <li key={c.id} className="flex items-start gap-2 px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <span className="text-lg text-text" style={FOREIGN_FONT}>
-                      {c.front}
-                    </span>
-                    {c.reading && <span className="font-noto text-xs text-text-muted">{c.reading}</span>}
+              <li key={c.id} className={`${CARD} px-6 pb-5 pt-5`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Pill>{c.pos || KIND_LABEL[c.kind]}</Pill>
+                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${status.className}`}>{status.label}</span>
                   </div>
-                  <p className="mt-0.5 font-noto text-sm text-[#9cc0ec]">{c.back}</p>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 font-noto text-[10px]">
-                    <span className="rounded border border-[#2a2a2a] px-1.5 py-px text-text-muted">
-                      {KIND_LABEL[c.kind]}
-                    </span>
-                    <span className={`rounded border px-1.5 py-px ${STATUS_CLASS[status]}`}>
-                      {STATUS_LABEL[status]}
-                    </span>
-                    <BoxMeter box={c.box} />
+                  <div className="-mr-3 -mt-2 flex items-center">
+                    <SpeakButton label={`${c.front} を読み上げ`} onSpeak={() => speak(c.front, c.languageCode, speechRate)} />
+                    {editing && (
+                      <IconButton label={`${c.front} を削除`} onClick={() => onDelete(c.id)} className="text-kg-again hover:bg-[#fff3f4] hover:text-kg-again">
+                        <TrashIcon />
+                      </IconButton>
+                    )}
                   </div>
                 </div>
-                <IconButton label={`${c.front} を読み上げ`} onClick={() => speak(c.front, c.languageCode, speechRate)}>
-                  <SpeakerIcon />
-                </IconButton>
-                <IconButton
-                  label={`${c.front} を削除`}
-                  onClick={() => onDelete(c.id)}
-                  className="hover:text-[#e08a80]"
-                >
-                  <TrashIcon />
-                </IconButton>
+                <p className="mt-3 text-[28px] font-bold leading-tight tracking-tight" style={FOREIGN_FONT}>
+                  {c.front}
+                </p>
+                {c.reading && <p className="mt-1 text-sm text-kg-muted">{c.reading}</p>}
+                <p className="mt-2 text-lg text-kg-sub">{c.back}</p>
+                <div className="mt-3 flex items-center gap-1" aria-label={`定着度 ${c.box} / ${MAX_BOX}`}>
+                  {Array.from({ length: MAX_BOX }, (_, i) => (
+                    <span key={i} className={`h-1.5 flex-1 rounded-full ${i < c.box ? 'bg-kg-good' : 'bg-kg-line'}`} />
+                  ))}
+                </div>
               </li>
             )
           })}
@@ -164,19 +168,9 @@ export default function ListView({
 
 function Stat({ label, value, highlight }: { label: string; value: number; highlight?: boolean }) {
   return (
-    <div className="rounded-xl border border-[#1e1e1e] bg-[#111] px-3 py-3 text-center">
-      <p className={`font-bebas text-3xl leading-none ${highlight ? 'text-accent' : 'text-text'}`}>{value}</p>
-      <p className="mt-1 font-noto text-[11px] text-text-muted">{label}</p>
+    <div className={`${CARD} px-3 py-4 text-center`}>
+      <p className={`text-3xl font-bold leading-none tabular-nums ${highlight ? 'text-kg-purple' : 'text-kg-ink'}`}>{value}</p>
+      <p className="mt-1.5 text-xs font-bold text-kg-muted">{label}</p>
     </div>
-  )
-}
-
-function BoxMeter({ box }: { box: number }) {
-  return (
-    <span className="ml-1 inline-flex gap-0.5" aria-label={`定着度 ${box} / ${MAX_BOX}`}>
-      {Array.from({ length: MAX_BOX }, (_, i) => (
-        <span key={i} className={`h-1.5 w-1.5 rounded-full ${i < box ? 'bg-[#5fb38a]' : 'bg-[#2a2a2a]'}`} />
-      ))}
-    </span>
   )
 }

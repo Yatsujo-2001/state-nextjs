@@ -77,6 +77,33 @@ export interface StudyCard {
   due: number
   reviews: number
   lapses: number
+  /** 品詞（単語カードのとき） */
+  pos?: string
+  /** 本文に出てきた形（活用形など）。例文の中で目印をつけるのに使う */
+  form?: string
+  lastGrade?: 'again' | 'hard' | 'good'
+  lastReviewed?: number
+}
+
+/** フラッシュカード1回分の記録 */
+export interface StudySession {
+  at: number
+  title: string
+  total: number
+  good: number
+  hard: number
+  again: number
+  ms: number
+}
+
+/** 1日分の学習記録（id は YYYY-MM-DD） */
+export interface DayLog {
+  id: string
+  good: number
+  hard: number
+  again: number
+  ms: number
+  sessions: StudySession[]
 }
 
 export type ModelId = 'claude-opus-5-5' | 'claude-sonnet-5-5' | 'claude-haiku-5-5'

@@ -6,6 +6,9 @@ import { DEFAULT_SEGMENT_CHARS } from './core'
 
 export { analyzeSegment } from './analyze'
 
+/** 単語帳・解析履歴・学習記録の保存（このブラウザに保存） */
+export { useStoredCollection } from './collections.local'
+
 /** 解析に Anthropic の APIキーが必要か */
 export const REQUIRES_API_KEY = true
 

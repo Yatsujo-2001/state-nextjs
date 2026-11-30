@@ -64,9 +64,11 @@ export function cardFromVocab(v: VocabItem, ctx: CardContext): StudyCard {
     front: lemma,
     reading: v.reading,
     back: v.meaning,
-    note: [v.pos, formNote].filter(Boolean).join(' ・ '),
+    note: formNote,
     example: v.example,
     exampleTranslation: v.exampleTranslation,
+    pos: v.pos,
+    form: v.word,
   }
 }
 
@@ -86,17 +88,18 @@ export function cardFromGrammar(g: GrammarPoint, ctx: CardContext): StudyCard {
 /** 採点後のカードを返す */
 export function gradeCard(card: StudyCard, grade: Grade, now = Date.now()): StudyCard {
   const reviews = card.reviews + 1
+  const seen = { lastGrade: grade, lastReviewed: now }
   if (grade === 'again') {
-    return { ...card, box: 0, due: now, reviews, lapses: card.lapses + 1 }
+    return { ...card, ...seen, box: 0, due: now, reviews, lapses: card.lapses + 1 }
   }
   if (grade === 'hard') {
     // 段階は上げず、「覚えた」の半分の間隔で出し直す
     const box = Math.max(1, card.box)
     const days = Math.max(0.5, INTERVAL_DAYS[box] / 2)
-    return { ...card, box, due: now + days * DAY, reviews }
+    return { ...card, ...seen, box, due: now + days * DAY, reviews }
   }
   const box = Math.min(MAX_BOX, card.box + 1)
-  return { ...card, box, due: now + INTERVAL_DAYS[box] * DAY, reviews }
+  return { ...card, ...seen, box, due: now + INTERVAL_DAYS[box] * DAY, reviews }
 }
 
 /** 採点ボタンに表示する「次はいつ」 */
@@ -114,6 +117,24 @@ export function isDue(card: StudyCard, now = Date.now()): boolean {
 export function statusOf(card: StudyCard): 'new' | 'learning' | 'mastered' {
   if (card.reviews === 0) return 'new'
   return card.box >= MASTERED_BOX ? 'mastered' : 'learning'
+}
+
+export const GRADE_LABEL: Record<Grade, string> = {
+  again: 'わからない',
+  hard: 'あいまい',
+  good: 'わかる',
+}
+
+/** 例文の中でカードの語にあたる部分を探す（見つからなければ null） */
+export function findInExample(card: StudyCard): { before: string; match: string; after: string } | null {
+  const text = card.example
+  if (!text) return null
+  for (const target of [card.form, card.front]) {
+    if (!target) continue
+    const i = text.toLowerCase().indexOf(target.toLowerCase())
+    if (i >= 0) return { before: text.slice(0, i), match: text.slice(i, i + target.length), after: text.slice(i + target.length) }
+  }
+  return null
 }
 
 export const KIND_LABEL: Record<CardKind, string> = {
