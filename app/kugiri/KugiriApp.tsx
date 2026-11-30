@@ -40,11 +40,12 @@ import ResultView, { type ResultBlock } from './ResultView'
 import SettingsDialog, { SLOW_RATE } from './SettingsDialog'
 import StudyView, { type PracticePreset } from './StudyView'
 import VocabPreview from './VocabPreview'
-import { GearIcon, IconButton } from './ui'
+import { BookIcon, CardsIcon, ChartIcon, HomeIcon } from './ui'
 
 type Tab = 'analyze' | 'list' | 'study' | 'records'
 
-const HISTORY_LIMIT = 30
+/** 保存しておく解析の数（古いものから消える） */
+const HISTORY_LIMIT = 200
 /** 以前の「ゆっくり」の速さ。新しい「ゆっくり」に読み替える */
 const OLD_SLOW_RATE = 0.7
 
@@ -60,6 +61,7 @@ interface SegmentState {
 
 interface Job {
   id: string
+  createdAt: number
   title: string
   sourceText: string
   segments: SegmentState[]
@@ -91,12 +93,17 @@ const byCreated = (a: StudyCard, b: StudyCard) => a.createdAt - b.createdAt
 const byNewest = (a: Analysis, b: Analysis) => b.createdAt - a.createdAt
 const byDay = (a: DayLog, b: DayLog) => a.id.localeCompare(b.id)
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'analyze', label: '解析' },
-  { id: 'list', label: '単語帳' },
-  { id: 'study', label: '復習' },
-  { id: 'records', label: '記録' },
+const TABS: { id: Tab; label: string; Icon: typeof HomeIcon }[] = [
+  { id: 'analyze', label: 'ホーム', Icon: HomeIcon },
+  { id: 'list', label: '単語帳', Icon: BookIcon },
+  { id: 'study', label: '復習', Icon: CardsIcon },
+  { id: 'records', label: '記録', Icon: ChartIcon },
 ]
+
+interface Toast {
+  text: string
+  action?: { label: string; run: () => void }
+}
 
 export default function KugiriApp() {
   const [storedSettings, setSettings] = usePersistentState<Settings>('settings', DEFAULT_SETTINGS)
@@ -117,7 +124,9 @@ export default function KugiriApp() {
   const [preset, setPreset] = useState<PracticePreset | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsNotice, setSettingsNotice] = useState<string | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToastState] = useState<Toast | null>(null)
+  const setToast = useCallback((t: string | Toast | null) => setToastState(typeof t === 'string' ? { text: t } : t), [])
+  const [studyActive, setStudyActive] = useState(false)
 
   const controllers = useRef(new Set<AbortController>())
   const settingsRef = useRef(settings)
@@ -153,7 +162,7 @@ export default function KugiriApp() {
 
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), 2400)
+    const t = setTimeout(() => setToastState(null), toast.action ? 5000 : 2400)
     return () => clearTimeout(t)
   }, [toast])
 
@@ -180,7 +189,7 @@ export default function KugiriApp() {
       setCards((prev) => [...prev, ...fresh])
       setToast(fresh.length === 1 ? `「${fresh[0].front}」を単語帳に追加しました` : `${fresh.length}件を単語帳に追加しました`)
     },
-    [cardKeys, setCards],
+    [cardKeys, setCards, setToast],
   )
 
   const onGrade = useCallback(
@@ -273,26 +282,32 @@ export default function KugiriApp() {
     [updateSegment],
   )
 
-  const saveJob = useCallback(
-    (j: Job, onlyDone: boolean) => {
-      const segments = onlyDone ? j.segments.filter((s) => s.status === 'done') : j.segments
+  /** 解析できた分を「保存した文章」に入れる（同じ解析は上書き） */
+  const persistJob = useCallback(
+    (j: Job) => {
+      const segments = j.segments.filter((s) => s.status === 'done')
       if (segments.length === 0) return
       const analysis = buildAnalysis(
         j.id,
         segments.map((s) => s.text).join('\n'),
         segments.map((s) => s.result ?? {}),
+        j.createdAt,
       )
       setHistory((h) => [analysis, ...h.filter((a) => a.id !== j.id)].slice(0, HISTORY_LIMIT))
-      setJob(null)
-      if (segments.some((s) => s.truncated)) setToast('一部の区間は出力が長すぎて途中までになりました')
     },
     [setHistory],
   )
 
-  // すべての区間が終わったら履歴に保存
+  // 解析が終わったら（一部失敗していても、できた分を）自動で保存する
   useEffect(() => {
-    if (job && job.segments.every((s) => s.status === 'done')) saveJob(job, false)
-  }, [job, saveJob])
+    if (!job || job.segments.some((s) => s.status === 'running' || s.status === 'pending')) return
+    persistJob(job)
+    if (job.segments.every((s) => s.status === 'done')) {
+      setJob(null)
+      setDraft('')
+      if (job.segments.some((s) => s.truncated)) setToast('一部は長すぎて途中までになりました')
+    }
+  }, [job, persistJob, setDraft, setToast])
 
   const startAnalysis = () => {
     const text = draft.trim()
@@ -307,7 +322,7 @@ export default function KugiriApp() {
       status: 'pending',
       phase: 'thinking',
     }))
-    const next: Job = { id: newId(), title: makeTitle(text), sourceText: text, segments }
+    const next: Job = { id: newId(), createdAt: Date.now(), title: makeTitle(text), sourceText: text, segments }
     setJob(next)
     setOpenId(next.id)
     setPreviewOpen(false)
@@ -361,7 +376,7 @@ export default function KugiriApp() {
           onRetry={(i) => void runSegments(job, [i])}
           onRetryAll={() => void runSegments(job, errorIndices)}
           onCancel={cancelJob}
-          onSavePartial={doneCount > 0 ? () => saveJob(job, true) : undefined}
+          saved={!jobRunning && history.some((a) => a.id === job.id)}
         />
       )
     } else {
@@ -384,11 +399,15 @@ export default function KugiriApp() {
             onBack={() => setOpenId(null)}
             onPreview={() => setPreviewOpen(true)}
             onPractice={() => practiceWords(current)}
+            saved={!analysis.isSample}
           />
         )
       }
     }
   }
+
+  // 単語プレビューと練習中は、下のタブを隠して画面を広く使う
+  const immersive = (tab === 'analyze' && !!shown && previewOpen) || (tab === 'study' && studyActive)
 
   const openSettings = (notice: string | null = null) => {
     setSettingsNotice(notice)
@@ -397,49 +416,11 @@ export default function KugiriApp() {
 
   return (
     <div className="min-h-screen bg-kg-bg font-kg text-kg-ink antialiased">
-      <header className="mx-auto max-w-2xl px-4 pt-[max(12px,env(safe-area-inset-top))]">
-        <div className="flex h-12 items-center justify-between">
-          <button
-            type="button"
-            onClick={() => {
-              setOpenId(null)
-              setPreviewOpen(false)
-              goto('analyze')
-            }}
-            className="flex items-baseline gap-2"
-          >
-            <span className="bg-gradient-to-r from-kg-purple to-kg-pink bg-clip-text text-xl font-bold tracking-[0.14em] text-transparent">
-              KUGIRI
-            </span>
-            <span className="text-xs text-kg-muted">区切って覚える語学ノート</span>
-          </button>
-          <IconButton label="設定" onClick={() => openSettings()}>
-            <GearIcon className="h-[22px] w-[22px]" />
-          </IconButton>
-        </div>
-        <nav className="mt-1 grid grid-cols-4 gap-1 rounded-full bg-[#e9eaf0] p-1" aria-label="メニュー">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => goto(t.id)}
-              aria-current={tab === t.id ? 'page' : undefined}
-              className={`relative rounded-full py-2 text-sm font-bold transition ${
-                tab === t.id ? 'bg-white text-kg-ink shadow-[0_1px_3px_rgba(17,18,22,0.1)]' : 'text-kg-muted hover:text-kg-ink'
-              }`}
-            >
-              {t.label}
-              {t.id === 'study' && dueCount > 0 && (
-                <span className="ml-1 rounded-full bg-kg-purple px-1.5 py-px align-[1px] text-[10px] font-bold text-white">
-                  {dueCount}
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
-      </header>
-
-      <main className="mx-auto max-w-2xl px-4 pb-16 pt-6">
+      <main
+        className={`mx-auto max-w-2xl px-4 pt-[max(20px,env(safe-area-inset-top))] ${
+          immersive ? 'pb-16' : 'pb-[calc(96px+env(safe-area-inset-bottom))]'
+        }`}
+      >
         {tab === 'analyze' &&
           (shown && previewOpen ? (
             <VocabPreview
@@ -474,7 +455,13 @@ export default function KugiriApp() {
                   setPreviewOpen(false)
                   window.scrollTo({ top: 0 })
                 }}
-                onDeleteHistory={(id) => setHistory((h) => h.filter((a) => a.id !== id))}
+                onDeleteHistory={(a) => {
+                  setHistory((h) => h.filter((x) => x.id !== a.id))
+                  setToast({
+                    text: '削除しました',
+                    action: { label: '元に戻す', run: () => setHistory((h) => [a, ...h].sort(byNewest)) },
+                  })
+                }}
               />
             )
           ))}
@@ -501,6 +488,7 @@ export default function KugiriApp() {
             onSessionEnd={onSessionEnd}
             onGoList={() => goto('list')}
             onGoRecords={() => goto('records')}
+            onActiveChange={setStudyActive}
             speechRate={settings.speechRate}
           />
         )}
@@ -516,12 +504,67 @@ export default function KugiriApp() {
         )}
       </main>
 
+      {!immersive && (
+        <nav
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.06] bg-white/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
+          aria-label="メニュー"
+        >
+          <div className="mx-auto grid max-w-2xl grid-cols-4">
+            {TABS.map(({ id, label, Icon }) => {
+              const active = tab === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    // ホームを押し直したら、開いている文章を閉じてホームに戻る
+                    if (id === 'analyze' && tab === 'analyze') {
+                      setOpenId(null)
+                      setPreviewOpen(false)
+                    }
+                    goto(id)
+                  }}
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative flex flex-col items-center gap-0.5 pb-1.5 pt-2 text-[10px] font-medium transition ${
+                    active ? 'text-kg-purple' : 'text-[#8e8e93] hover:text-kg-ink'
+                  }`}
+                >
+                  <span className="relative">
+                    <Icon className={`h-[26px] w-[26px] ${active ? '[stroke-width:2.2]' : ''}`} />
+                    {id === 'study' && dueCount > 0 && (
+                      <span className="absolute -right-2.5 -top-1 min-w-[18px] rounded-full bg-kg-again px-1 text-center text-[11px] font-bold leading-[18px] text-white">
+                        {dueCount > 99 ? '99+' : dueCount}
+                      </span>
+                    )}
+                  </span>
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        </nav>
+      )}
+
       {toast && (
         <div
           role="status"
-          className="fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-50 mx-auto w-fit max-w-[90vw] rounded-full bg-kg-ink px-5 py-2.5 text-sm font-medium text-white shadow-lg"
+          className={`fixed inset-x-0 z-50 mx-auto flex w-fit max-w-[90vw] items-center gap-3 rounded-full bg-kg-ink py-2.5 pl-5 text-sm font-medium text-white shadow-lg ${
+            toast.action ? 'pr-2' : 'pr-5'
+          } ${immersive ? 'bottom-[calc(120px+env(safe-area-inset-bottom))]' : 'bottom-[calc(92px+env(safe-area-inset-bottom))]'}`}
         >
-          {toast}
+          {toast.text}
+          {toast.action && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.action?.run()
+                setToastState(null)
+              }}
+              className="rounded-full px-3 py-1 font-bold text-[#c9a4ff] hover:bg-white/10"
+            >
+              {toast.action.label}
+            </button>
+          )}
         </div>
       )}
 

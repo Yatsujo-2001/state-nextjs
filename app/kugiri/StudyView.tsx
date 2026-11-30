@@ -62,6 +62,7 @@ export default function StudyView({
   onSessionEnd,
   onGoList,
   onGoRecords,
+  onActiveChange,
   speechRate,
 }: {
   cards: StudyCard[]
@@ -72,6 +73,8 @@ export default function StudyView({
   onSessionEnd: (s: StudySession) => void
   onGoList: () => void
   onGoRecords: () => void
+  /** 練習中かどうか（練習中は下のタブを隠す） */
+  onActiveChange?: (active: boolean) => void
   speechRate: number
 }) {
   const now = Date.now()
@@ -130,6 +133,11 @@ export default function StudyView({
   const currentId = session && session.pos < session.queue.length ? session.queue[session.pos] : null
   const current = currentId ? cards.find((c) => c.id === currentId) ?? null : null
   const finished = !!session && session.pos >= session.queue.length
+
+  useEffect(() => {
+    onActiveChange?.(!!session && !finished)
+  }, [session, finished, onActiveChange])
+  useEffect(() => () => onActiveChange?.(false), [onActiveChange])
 
   // 途中で削除されたカードは飛ばす
   useEffect(() => {
@@ -432,12 +440,8 @@ export default function StudyView({
   if (cards.length === 0) {
     return (
       <div className="py-12 text-center">
-        <PageTitle title="フラッシュカード" />
-        <p className="text-sm leading-relaxed text-kg-muted">
-          まだ単語がありません。文章を解析して「フラッシュカードで練習」を押すか、
-          <br className="hidden sm:inline" />
-          単語の「＋」で単語帳に追加しましょう。
-        </p>
+        <PageTitle title="復習" />
+        <p className="text-sm text-kg-muted">まだ単語がありません</p>
         <Button variant="secondary" onClick={onGoList} className="mt-6">
           単語帳へ
         </Button>
@@ -454,10 +458,7 @@ export default function StudyView({
 
   return (
     <div className="pb-16">
-      <PageTitle
-        title="フラッシュカード"
-        subtitle="カードを見て「わかる・あいまい・わからない」で答えます。わかった単語は1日後・2日後・4日後…と間をあけて出てきます。"
-      />
+      <PageTitle title="復習" />
 
       <p className="mb-2 text-xs font-bold text-kg-muted">出題</p>
       <div className="grid grid-cols-3 gap-3">
@@ -499,7 +500,7 @@ export default function StudyView({
 
       <label className="mt-6 flex cursor-pointer items-center gap-2 text-sm text-kg-sub">
         <input type="checkbox" checked={autoSpeak} onChange={(e) => setAutoSpeak(e.target.checked)} className="h-4 w-4 accent-[#a03cf0]" />
-        カードが出たら自動で読み上げる
+        自動で読み上げ
       </label>
 
       <Button
@@ -510,9 +511,8 @@ export default function StudyView({
       >
         {available > 0 ? `スタート（${available}枚）` : 'この条件のカードはありません'}
       </Button>
-      {scope === 'due' && counts.due === 0 && (
-        <p className="mt-3 text-center text-xs text-kg-muted">今日の復習はすべて終わっています。「すべて」で練習もできます。</p>
-      )}
+      {scope === 'due' && counts.due === 0 && <p className="mt-3 text-center text-xs text-kg-muted">今日の復習は終わっています</p>}
+      <p className="mt-6 text-center text-xs text-kg-faint">わかった単語は、1日後・2日後・4日後…と間をあけて出てきます</p>
     </div>
   )
 }

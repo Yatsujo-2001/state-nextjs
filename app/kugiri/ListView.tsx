@@ -58,9 +58,7 @@ export default function ListView({
     return (
       <div className="py-12 text-center">
         <PageTitle title="単語帳" />
-        <p className="mx-auto max-w-sm text-sm leading-relaxed text-kg-muted">
-          まだ何もありません。文章を解析して、気になった単語・区切り・文法の「＋」を押すとここに追加されます。
-        </p>
+        <p className="text-sm text-kg-muted">単語の「＋」を押すと、ここに入ります</p>
         <Button variant="primary" onClick={onGoAnalyze} className="mt-6">
           文章を解析する
         </Button>
@@ -72,7 +70,6 @@ export default function ListView({
     <div className="pb-16">
       <PageTitle
         title="単語帳"
-        subtitle={`保存した単語・フレーズ・文法 ${cards.length}件`}
         right={
           <button
             type="button"

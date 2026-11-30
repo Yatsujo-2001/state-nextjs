@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { cardFromChunk, cardFromGrammar, cardFromVocab, cardKey } from '@/lib/kugiri/cards'
 import type { SegmentPhase } from '@/lib/kugiri/core'
-import { REQUIRES_API_KEY } from '@/lib/kugiri/platform'
 import { speak } from '@/lib/kugiri/speech'
 import type { Chunk, GrammarPoint, Sentence, StudyCard, VocabItem } from '@/lib/kugiri/types'
 import {
@@ -11,6 +10,7 @@ import {
   ArrowLeftIcon,
   Button,
   CARD,
+  CheckIcon,
   FOREIGN_FONT,
   Pill,
   PlusIcon,
@@ -67,7 +67,8 @@ interface ResultViewProps {
   onRetry?: (segmentIndex: number) => void
   onRetryAll?: () => void
   onCancel?: () => void
-  onSavePartial?: () => void
+  /** 「保存した文章」に入っているか */
+  saved?: boolean
 }
 
 export default function ResultView(props: ResultViewProps) {
@@ -85,7 +86,7 @@ export default function ResultView(props: ResultViewProps) {
   let sentenceNo = 0
 
   return (
-    <div className="pb-28">
+    <div className="pb-8">
       <button type="button" onClick={props.onBack} className="-ml-1 mb-4 inline-flex items-center gap-1 text-sm font-bold text-kg-muted hover:text-kg-ink">
         <ArrowLeftIcon className="h-5 w-5" /> 戻る
       </button>
@@ -98,14 +99,22 @@ export default function ResultView(props: ResultViewProps) {
           {language && <Pill>{language}</Pill>}
           <span>{sentenceCount}文</span>
           <span>・ 単語 {vocabulary.length}</span>
-          <span>・ 文法 {grammar.length}</span>
+          {props.saved && (
+            <span className="ml-1 inline-flex items-center gap-0.5 font-medium text-kg-good">
+              <CheckIcon className="h-3.5 w-3.5" /> 保存済み
+            </span>
+          )}
         </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Toggle label="読み" checked={display.showReading} onChange={(v) => setDisplay((d) => ({ ...d, showReading: v }))} />
+          <Toggle label="意味を隠す" checked={display.hideMeaning} onChange={(v) => setDisplay((d) => ({ ...d, hideMeaning: v }))} />
+          <Toggle label="全文訳" checked={display.showTranslation} onChange={(v) => setDisplay((d) => ({ ...d, showTranslation: v }))} />
+        </div>
       </header>
 
       {isSample && (
         <div className="mb-5 rounded-2xl bg-kg-soft px-4 py-3 text-sm leading-relaxed text-kg-purple">
-          これはサンプルです。区切りをタップすると解説が出ます。下の「フラッシュカードで練習」で単語の練習もできます。
-          {REQUIRES_API_KEY ? '自分のテキストを解析するには、右上の設定から APIキーを登録してください。' : '自分のテキストは「解析」画面に貼り付けて試せます。'}
+          サンプルです。区切りをタップすると解説が出ます。
         </div>
       )}
 
@@ -129,15 +138,10 @@ export default function ResultView(props: ResultViewProps) {
 
       {hasErrors && !live && (
         <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl bg-[#fff3f4] px-4 py-3 text-sm text-kg-again">
-          <span className="mr-auto">一部の区間を解析できませんでした。</span>
+          <span className="mr-auto">一部を解析できませんでした{props.saved ? '（できた分は保存済み）' : ''}</span>
           {props.onRetryAll && (
             <Button variant="secondary" onClick={props.onRetryAll} className="px-4 py-2 text-xs">
-              エラー区間を再試行
-            </Button>
-          )}
-          {props.onSavePartial && (
-            <Button variant="ghost" onClick={props.onSavePartial} className="px-4 py-2 text-xs">
-              完了分だけ保存
+              再試行
             </Button>
           )}
         </div>
@@ -212,7 +216,7 @@ export default function ResultView(props: ResultViewProps) {
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
               <h2 className="bg-gradient-to-r from-kg-purple to-kg-pink bg-clip-text text-xl font-bold text-transparent">単語プレビュー</h2>
-              <p className="mt-1 text-sm text-kg-muted">この文章で覚えたい単語 {vocabulary.length}語</p>
+              <p className="mt-1 text-sm text-kg-muted">{vocabulary.length}語</p>
             </div>
             <button type="button" onClick={props.onPreview} className="shrink-0 text-sm font-bold text-kg-purple hover:underline">
               すべて見る →
@@ -273,13 +277,6 @@ export default function ResultView(props: ResultViewProps) {
         </section>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-kg-line bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-center gap-2 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
-          <Toggle label="読み" checked={display.showReading} onChange={(v) => setDisplay((d) => ({ ...d, showReading: v }))} />
-          <Toggle label="意味を隠す" checked={display.hideMeaning} onChange={(v) => setDisplay((d) => ({ ...d, hideMeaning: v }))} />
-          <Toggle label="全文訳" checked={display.showTranslation} onChange={(v) => setDisplay((d) => ({ ...d, showTranslation: v }))} />
-        </div>
-      </div>
     </div>
   )
 }

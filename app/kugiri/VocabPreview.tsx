@@ -103,7 +103,8 @@ export default function VocabPreview({
     <div className="pb-32">
       <PageTitle
         title="単語プレビュー"
-        subtitle={<>「{title}」で覚えたい単語と表現です。</>}
+        gradient
+        subtitle={<>「{title}」の単語</>}
         right={
           <IconButton label="閉じる" onClick={onBack} className="-mr-2 -mt-1 text-kg-ink">
             <CloseIcon className="h-7 w-7" />

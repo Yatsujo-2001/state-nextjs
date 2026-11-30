@@ -259,12 +259,13 @@ export function buildAnalysis(
   id: string,
   sourceText: string,
   results: Partial<SegmentResult>[],
+  createdAt: number = Date.now(),
 ): Analysis {
   const merged = mergeResults(results)
   return {
     id,
     title: makeTitle(sourceText),
-    createdAt: Date.now(),
+    createdAt,
     sourceText,
     ...merged,
   }

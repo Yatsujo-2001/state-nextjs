@@ -1,19 +1,21 @@
 'use client'
 
+import { useState } from 'react'
 import { splitIntoSegments } from '@/lib/kugiri/core'
 import { SEGMENT_CHARS } from '@/lib/kugiri/platform'
 import type { Analysis } from '@/lib/kugiri/types'
-import { Button, CARD, CloseIcon, FOREIGN_FONT, IconButton, PageTitle, Pill } from './ui'
-
-const PLACEHOLDER = `例）저는 요즘 한국어를 공부하고 있어요. 한국 드라마를 보는데 자막 없이 이해하고 싶거든요.
-
-韓国語・英語・中国語など、覚えたい言語の文章をそのまま貼り付けてください。長文でもOKです。`
+import { ArrowUpIcon, CARD, ChevronRightIcon, CloseIcon, FOREIGN_FONT, GearIcon, IconButton, MinusCircleIcon, PageTitle } from './ui'
 
 function formatDate(ms: number): string {
   const d = new Date(ms)
-  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  const now = new Date()
+  if (d.toDateString() === now.toDateString()) {
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  }
+  return d.getFullYear() === now.getFullYear() ? `${d.getMonth() + 1}/${d.getDate()}` : `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`
 }
 
+/** ホーム: 文章を貼って ↑ を押すだけ。下に保存した文章が並ぶ */
 export default function InputPanel({
   text,
   onTextChange,
@@ -37,99 +39,131 @@ export default function InputPanel({
   onOpenJob: () => void
   history: Analysis[]
   onOpenHistory: (id: string) => void
-  onDeleteHistory: (id: string) => void
+  onDeleteHistory: (a: Analysis) => void
 }) {
+  const [editing, setEditing] = useState(false)
   const trimmed = text.trim()
   const segments = trimmed ? splitIntoSegments(trimmed, SEGMENT_CHARS).length : 0
+  const canSend = !!trimmed && !jobRunning
 
   return (
     <div>
       <PageTitle
-        title="貼り付けて、区切って覚える"
-        subtitle="外国語の文章を意味のかたまりごとに区切って、読み方・意味・文法を解説します。単語はそのままフラッシュカードで練習できます。"
+        title="KUGIRI"
+        gradient
+        right={
+          <IconButton label="設定" onClick={onOpenSettings} className="-mr-2 mt-0.5 text-kg-ink">
+            <GearIcon className="h-6 w-6" />
+          </IconButton>
+        }
       />
 
-      {jobRunning && (
-        <button
-          type="button"
-          onClick={onOpenJob}
-          className="mb-4 flex w-full items-center gap-2 rounded-2xl bg-kg-soft px-4 py-3 text-left text-sm font-bold text-kg-purple"
-        >
-          <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-kg-purple" />
-          解析中のテキストがあります
-          <span className="ml-auto text-xs">表示する →</span>
-        </button>
-      )}
-
-      <div className={`${CARD} overflow-hidden focus-within:ring-2 focus-within:ring-kg-purple/40`}>
+      {/* 入力 */}
+      <div className={`${CARD} focus-within:ring-2 focus-within:ring-kg-purple/30`}>
         <label htmlFor="kugiri-input" className="sr-only">
-          解析するテキスト
+          文章
         </label>
         <textarea
           id="kugiri-input"
           value={text}
           onChange={(e) => onTextChange(e.target.value)}
-          placeholder={PLACEHOLDER}
-          rows={8}
-          className="block w-full resize-y bg-transparent px-5 py-5 text-lg leading-relaxed text-kg-ink placeholder:text-sm placeholder:text-kg-faint focus:outline-none"
+          placeholder="文章を貼り付け"
+          rows={5}
+          className="block min-h-[7.5rem] w-full resize-none rounded-t-[24px] bg-transparent px-5 pb-1 pt-5 text-lg leading-relaxed text-kg-ink placeholder:text-kg-faint focus:outline-none"
           style={FOREIGN_FONT}
         />
-        <div className="flex items-center justify-between border-t border-kg-line px-5 py-2.5 text-xs text-kg-muted">
-          <span>
-            {text.length.toLocaleString()} 文字
-            {segments > 1 && ` ・ ${segments}区間に分けて解析`}
-          </span>
-          {text && (
-            <button type="button" onClick={() => onTextChange('')} className="font-bold hover:text-kg-ink">
-              クリア
-            </button>
-          )}
+        <div className="flex items-center gap-2 px-3 pb-3 pl-5">
+          {text ? (
+            <>
+              <span className="text-xs tabular-nums text-kg-faint">
+                {text.length.toLocaleString()}字{segments > 1 && ` ・ ${segments}回に分けて解析`}
+              </span>
+              <IconButton label="消去" onClick={() => onTextChange('')} className="h-8 w-8 text-kg-faint">
+                <CloseIcon className="h-4 w-4" />
+              </IconButton>
+            </>
+          ) : null}
+          <button
+            type="button"
+            onClick={onAnalyze}
+            disabled={!canSend}
+            aria-label="解析する"
+            title="解析する"
+            className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-kg-purple to-kg-pink text-white shadow-[0_4px_14px_rgba(160,60,240,0.35)] transition active:scale-95 disabled:from-kg-line disabled:to-kg-line disabled:text-kg-faint disabled:shadow-none"
+          >
+            {jobRunning ? (
+              <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />
+            ) : (
+              <ArrowUpIcon className="h-6 w-6" />
+            )}
+          </button>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <Button variant="primary" onClick={onAnalyze} disabled={!trimmed || jobRunning} className="py-3.5 text-base sm:flex-1">
-          {jobRunning ? '解析中…' : '区切って解析する'}
-        </Button>
-        <Button variant="secondary" onClick={onSample} className="py-3.5">
-          サンプルを見る
-        </Button>
-      </div>
-
-      {!hasKey && (
-        <p className="mt-3 text-xs leading-relaxed text-kg-muted">
-          解析には Anthropic の APIキーが必要です。
-          <button type="button" onClick={onOpenSettings} className="ml-1 font-bold text-kg-purple underline underline-offset-2">
-            設定する
-          </button>
-        </p>
+      {jobRunning && (
+        <button type="button" onClick={onOpenJob} className="mt-3 flex w-full items-center gap-2 px-1 text-left text-sm font-medium text-kg-purple">
+          <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-kg-purple" />
+          解析中
+          <ChevronRightIcon className="ml-auto h-4 w-4" />
+        </button>
       )}
 
-      {history.length > 0 && (
-        <section className="mt-10">
-          <h2 className="mb-3 text-base font-bold">最近の解析</h2>
-          <ul className="space-y-3">
+      {!hasKey && (
+        <button type="button" onClick={onOpenSettings} className="mt-3 px-1 text-sm font-medium text-kg-purple">
+          APIキーを設定する
+        </button>
+      )}
+
+      {/* 保存した文章 */}
+      <section className="mt-10">
+        <div className="mb-2 flex items-baseline justify-between px-1">
+          <h2 className="text-xl font-bold">保存した文章</h2>
+          {history.length > 0 && (
+            <button type="button" onClick={() => setEditing((v) => !v)} className="text-base font-medium text-kg-purple">
+              {editing ? '完了' : '編集'}
+            </button>
+          )}
+        </div>
+
+        {history.length === 0 ? (
+          <div className="px-1 py-10 text-center">
+            <p className="text-sm text-kg-muted">解析した文章はここに保存されます</p>
+            <button type="button" onClick={onSample} className="mt-3 text-sm font-medium text-kg-purple">
+              サンプルを見る
+            </button>
+          </div>
+        ) : (
+          <ul className={`${CARD} divide-y divide-kg-line overflow-hidden`}>
             {history.map((a) => (
-              <li key={a.id} className={`${CARD} flex items-center`}>
-                <button type="button" onClick={() => onOpenHistory(a.id)} className="min-w-0 flex-1 px-5 py-4 text-left">
-                  <p className="truncate text-base font-bold" style={FOREIGN_FONT}>
-                    {a.title}
-                  </p>
-                  <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-kg-muted">
-                    {a.language && <Pill className="py-0.5">{a.language}</Pill>}
-                    <span>{a.sentences.length}文</span>
-                    <span>・ 単語 {a.vocabulary.length}</span>
-                    <span>・ {formatDate(a.createdAt)}</span>
-                  </p>
+              <li key={a.id} className="flex items-center">
+                {editing && (
+                  <button type="button" onClick={() => onDeleteHistory(a)} aria-label={`「${a.title}」を削除`} className="pl-4 text-kg-again">
+                    <MinusCircleIcon className="h-6 w-6" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => !editing && onOpenHistory(a.id)}
+                  className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-3 text-left active:bg-kg-pill"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-kg-soft text-sm font-bold text-kg-purple" aria-hidden="true">
+                    {(a.language || '文').slice(0, 1)}
+                  </span>
+                  <span className="min-w-0 flex-1 py-0.5">
+                    <span className="block truncate text-[17px] font-medium text-kg-ink" style={FOREIGN_FONT}>
+                      {a.title}
+                    </span>
+                    <span className="mt-0.5 block truncate text-[13px] text-kg-muted">
+                      {[a.language, `${a.vocabulary.length}語`, formatDate(a.createdAt)].filter(Boolean).join(' ・ ')}
+                    </span>
+                  </span>
+                  {!editing && <ChevronRightIcon className="h-5 w-5 shrink-0 text-kg-faint" />}
                 </button>
-                <IconButton label="履歴から削除" onClick={() => onDeleteHistory(a.id)} className="mr-3 text-kg-faint">
-                  <CloseIcon />
-                </IconButton>
               </li>
             ))}
           </ul>
-        </section>
-      )}
+        )}
+      </section>
     </div>
   )
 }

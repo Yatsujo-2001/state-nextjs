@@ -74,12 +74,8 @@ export default function RecordsView({
   return (
     <div className="pb-16">
       <PageTitle
-        title="学習の記録"
-        subtitle={
-          place === 'account'
-            ? 'claude.ai のアカウントに自動で保存しています。スマホとPCで同じ記録を見られます。'
-            : 'このブラウザに自動で保存しています。'
-        }
+        title="記録"
+        subtitle={place === 'account' ? 'アカウントに自動保存（スマホとPCで共有）' : 'このブラウザに自動保存'}
       />
 
       <div className="grid grid-cols-3 gap-3">
@@ -91,11 +87,7 @@ export default function RecordsView({
       {!everStudied ? (
         <div className={`${CARD} mt-6 px-6 py-10 text-center`}>
           <p className="text-base font-bold">まだ記録がありません</p>
-          <p className="mt-2 text-sm leading-relaxed text-kg-muted">
-            フラッシュカードで「わかる・あいまい・わからない」を押すと、
-            <br className="hidden sm:inline" />
-            ここに毎日の記録がたまっていきます。
-          </p>
+          <p className="mt-2 text-sm text-kg-muted">復習するとここに記録されます</p>
           <Button variant="primary" onClick={onStudy} className="mt-6">
             フラッシュカードを始める
           </Button>

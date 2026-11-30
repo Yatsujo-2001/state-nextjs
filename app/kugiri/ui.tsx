@@ -69,6 +69,28 @@ export const TimerIcon = outline(
   </>,
 )
 export const ChevronIcon = outline(<path d="m6 15 6-6 6 6" />)
+export const ChevronRightIcon = outline(<path d="m9 6 6 6-6 6" />)
+export const ArrowUpIcon = outline(<path d="M12 19V5m-6 6 6-6 6 6" />)
+export const HomeIcon = outline(<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />)
+export const BookIcon = outline(
+  <>
+    <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z" />
+    <path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3" />
+  </>,
+)
+export const CardsIcon = outline(
+  <>
+    <rect x="7" y="7" width="13" height="13" rx="2.5" />
+    <path d="M4 15.5V6.5A2.5 2.5 0 0 1 6.5 4H15" />
+  </>,
+)
+export const ChartIcon = outline(<path d="M5 20V12M10 20V6M15 20v-9M20 20V9M3 20h18" />)
+export const MinusCircleIcon = outline(
+  <>
+    <circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" />
+    <path d="M8 12h8" stroke="#fff" strokeWidth="2.2" />
+  </>,
+)
 
 type Variant = 'primary' | 'blue' | 'secondary' | 'ghost' | 'danger'
 
@@ -161,15 +183,29 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
   )
 }
 
-/** 参考画像の「Vocabulary Preview」のような、グラデーションの見出し */
-export function PageTitle({ title, subtitle, right }: { title: string; subtitle?: ReactNode; right?: ReactNode }) {
+/** 大きな見出し（Apple の Large Title のような）。gradient で参考画像のグラデーション文字にもできる */
+export function PageTitle({
+  title,
+  subtitle,
+  right,
+  gradient = false,
+}: {
+  title: string
+  subtitle?: ReactNode
+  right?: ReactNode
+  gradient?: boolean
+}) {
   return (
     <div className="mb-5 flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="bg-gradient-to-r from-kg-purple to-kg-pink bg-clip-text text-2xl font-bold leading-tight text-transparent">
+        <h1
+          className={`text-[32px] font-bold leading-tight tracking-tight ${
+            gradient ? 'bg-gradient-to-r from-kg-purple to-kg-pink bg-clip-text text-transparent' : 'text-kg-ink'
+          }`}
+        >
           {title}
         </h1>
-        {subtitle && <p className="mt-1.5 text-sm leading-relaxed text-kg-muted">{subtitle}</p>}
+        {subtitle && <p className="mt-1 text-sm leading-relaxed text-kg-muted">{subtitle}</p>}
       </div>
       {right}
     </div>
