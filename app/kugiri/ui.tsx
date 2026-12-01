@@ -1,6 +1,7 @@
 'use client'
 
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react'
+import { speak, useIsSpeaking } from '@/lib/kugiri/speech'
 
 /** 外国語テキスト用のフォント（ラテン文字は Jost、ハングル・中国語は OS のフォント） */
 export const FOREIGN_FONT = {
@@ -137,11 +138,70 @@ export function IconButton({
 }
 
 /** 参考画像のように薄い色のスピーカー。押すとすぐ読み上げる */
-export function SpeakButton({ label, onSpeak, className = '' }: { label: string; onSpeak: () => void; className?: string }) {
+export function SpeakButton({
+  label,
+  onSpeak,
+  text,
+  className = '',
+}: {
+  label: string
+  onSpeak: () => void
+  /** 読み上げる文字（読み上げ中に色を変えるため） */
+  text?: string
+  className?: string
+}) {
+  const active = useIsSpeaking(text ?? '')
   return (
-    <IconButton label={label} onClick={onSpeak} className={`text-kg-faint hover:text-kg-blue ${className}`}>
+    <IconButton label={label} onClick={onSpeak} className={`${active && text ? 'text-kg-purple' : 'text-kg-faint'} hover:text-kg-blue ${className}`}>
       <SpeakerIcon className="h-6 w-6" />
     </IconButton>
+  )
+}
+
+/**
+ * タップすると読み上げる文字。読み上げている間はうっすら光る。
+ * カードの中など、外側のタップ処理に伝えたくないときは stopPropagation で止める。
+ */
+export function SpeakText({
+  text,
+  lang,
+  rate,
+  className = '',
+  style,
+  children,
+  stopPropagation = true,
+}: {
+  text: string
+  lang: string
+  rate: number
+  className?: string
+  style?: CSSProperties
+  children?: ReactNode
+  stopPropagation?: boolean
+}) {
+  const active = useIsSpeaking(text)
+  const say = () => speak(text, lang, rate)
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      title="タップで読み上げ"
+      aria-label={`${text}（読み上げ）`}
+      onClick={(e) => {
+        if (stopPropagation) e.stopPropagation()
+        say()
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return
+        e.preventDefault()
+        if (stopPropagation) e.stopPropagation()
+        say()
+      }}
+      className={`-mx-1 cursor-pointer rounded-lg px-1 transition-colors ${active ? 'bg-kg-soft text-kg-purple' : 'hover:bg-kg-pill'} ${className}`}
+      style={style}
+    >
+      {children ?? text}
+    </span>
   )
 }
 

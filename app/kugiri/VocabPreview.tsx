@@ -4,20 +4,22 @@ import { useEffect, useRef, useState } from 'react'
 import { cardFromVocab, cardKey } from '@/lib/kugiri/cards'
 import { speak } from '@/lib/kugiri/speech'
 import type { StudyCard, VocabItem } from '@/lib/kugiri/types'
-import { AddButton, Button, CARD, CloseIcon, FOREIGN_FONT, IconButton, ListIcon, PageTitle, Pill, SpeakButton } from './ui'
+import { AddButton, Button, CARD, CloseIcon, FOREIGN_FONT, IconButton, ListIcon, PageTitle, Pill, SpeakButton, SpeakText } from './ui'
 
 /** 参考画像のような単語カード（品詞・単語・意味・スピーカー） */
 export function WordCard({
   item,
   added,
   hideMeaning = false,
-  onSpeak,
+  lang,
+  rate,
   onAdd,
 }: {
   item: VocabItem
   added?: boolean
   hideMeaning?: boolean
-  onSpeak: () => void
+  lang: string
+  rate: number
   onAdd?: () => void
 }) {
   const [reveal, setReveal] = useState(false)
@@ -27,12 +29,12 @@ export function WordCard({
       <div className="flex items-start justify-between gap-2">
         <Pill>{item.pos || '単語'}</Pill>
         <div className="-mr-3 -mt-2 flex items-center">
-          <SpeakButton label={`${lemma} を読み上げ`} onSpeak={onSpeak} />
+          <SpeakButton label={`${lemma} を読み上げ`} onSpeak={() => speak(lemma, lang, rate)} text={lemma} />
           {onAdd && <AddButton compact added={!!added} onAdd={onAdd} />}
         </div>
       </div>
-      <p className="mt-3 text-[30px] font-bold leading-tight tracking-tight text-kg-ink" style={FOREIGN_FONT}>
-        {lemma}
+      <p className="mt-3">
+        <SpeakText text={lemma} lang={lang} rate={rate} className="text-[30px] font-bold leading-tight tracking-tight text-kg-ink" style={FOREIGN_FONT} />
       </p>
       {item.reading && <p className="mt-1 text-sm text-kg-muted">{item.reading}</p>}
       <button
@@ -121,7 +123,8 @@ export default function VocabPreview({
               <WordCard
                 item={v}
                 added={cardKeys.has(cardKey('word', v.lemma || v.word))}
-                onSpeak={() => speak(v.lemma || v.word, languageCode, speechRate)}
+                lang={languageCode}
+                rate={speechRate}
                 onAdd={() => onAddCards([cardFromVocab(v, context)])}
               />
             </li>

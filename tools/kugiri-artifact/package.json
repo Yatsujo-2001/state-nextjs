@@ -1,0 +1,11 @@
+{
+  "name": "kugiri-artifact",
+  "private": true,
+  "description": "KUGIRI を claude.ai アーティファクト用の1つの HTML にまとめるためのビルド",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2"
+  }
+}

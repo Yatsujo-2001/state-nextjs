@@ -32,3 +32,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# KUGIRI アーティファクトのビルド
+/tools/kugiri-artifact/node_modules
+/tools/kugiri-artifact/dist

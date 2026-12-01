@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GRADE_LABEL, KIND_LABEL, findInExample, isDue, nextIntervalLabel, shuffle, type Grade } from '@/lib/kugiri/cards'
 import { formatClock, formatDuration } from '@/lib/kugiri/records'
-import { speak } from '@/lib/kugiri/speech'
+import { speak, useIsSpeaking } from '@/lib/kugiri/speech'
 import type { CardKind, StudyCard, StudySession } from '@/lib/kugiri/types'
-import { ArrowLeftIcon, BulbIcon, Button, CARD, CheckIcon, ChevronIcon, FOREIGN_FONT, PageTitle, SpeakerIcon, StarIcon, TimerIcon } from './ui'
+import { ArrowLeftIcon, BulbIcon, Button, CARD, CheckIcon, ChevronIcon, FOREIGN_FONT, PageTitle, SpeakText, SpeakerIcon, StarIcon, TimerIcon } from './ui'
 
 /** 解析した文章の単語など、決まったカードで練習を始めるとき */
 export interface PracticePreset {
@@ -181,11 +181,12 @@ export default function StudyView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentId, session?.pos])
 
+  // カードをタップすると、めくって外国語を読み上げる（日本語→外国語では、答えを出すときに読む）
   const flip = useCallback(() => {
     if (!session || session.picked) return
     setSession((s) => (s ? { ...s, revealed: !s.revealed } : s))
-    if (autoSpeak && current && direction === 'reverse' && !session.revealed) speak(current.front, current.languageCode, speechRate)
-  }, [session, autoSpeak, current, direction, speechRate])
+    if (current && (direction === 'forward' || !session.revealed)) speak(current.front, current.languageCode, speechRate)
+  }, [session, current, direction, speechRate])
 
   const grade = useCallback(
     (g: Grade) => {
@@ -348,7 +349,7 @@ export default function StudyView({
               {direction === 'forward' ? (
                 <>
                   <p className="text-[34px] font-semibold leading-tight" style={FOREIGN_FONT}>
-                    {front}
+                    <CardWord text={front} />
                     <sup className="ml-1 align-super text-xs font-medium italic text-white/70">{label}</sup>
                   </p>
                   {current.reading && <p className="mt-2 text-lg text-white/65">{current.reading}</p>}
@@ -364,7 +365,7 @@ export default function StudyView({
                 ) : (
                   <>
                     <p className="text-2xl font-semibold" style={FOREIGN_FONT}>
-                      {current.front}
+                      <CardWord text={current.front} />
                     </p>
                     {current.reading && <p className="mt-0.5 text-sm text-white/70">{current.reading}</p>}
                   </>
@@ -386,16 +387,18 @@ export default function StudyView({
             {exampleOpen && (
               <div className="mt-2">
                 {current.example && (
-                  <p className="text-[15px] italic leading-relaxed text-kg-sub" style={FOREIGN_FONT}>
-                    {hit ? (
-                      <>
-                        {hit.before}
-                        <span className="font-semibold not-italic text-kg-blue">{hit.match}</span>
-                        {hit.after}
-                      </>
-                    ) : (
-                      current.example
-                    )}
+                  <p className="text-[15px] italic leading-relaxed text-kg-sub">
+                    <SpeakText text={current.example} lang={current.languageCode} rate={speechRate} style={FOREIGN_FONT}>
+                      {hit ? (
+                        <>
+                          {hit.before}
+                          <span className="font-semibold not-italic text-kg-blue">{hit.match}</span>
+                          {hit.after}
+                        </>
+                      ) : (
+                        current.example
+                      )}
+                    </SpeakText>
                   </p>
                 )}
                 {session.revealed && current.exampleTranslation && <p className="mt-1.5 text-sm leading-relaxed text-kg-muted">{current.exampleTranslation}</p>}
@@ -515,6 +518,12 @@ export default function StudyView({
       <p className="mt-6 text-center text-xs text-kg-faint">わかった単語は、1日後・2日後・4日後…と間をあけて出てきます</p>
     </div>
   )
+}
+
+/** カードの上の外国語。読み上げている間は少し明るくなる */
+function CardWord({ text }: { text: string }) {
+  const speaking = useIsSpeaking(text)
+  return <span className={`rounded-lg px-1 transition-colors ${speaking ? 'bg-white/20' : ''}`}>{text}</span>
 }
 
 function Segmented<T extends string>({

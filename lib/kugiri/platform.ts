@@ -6,8 +6,16 @@ import { DEFAULT_SEGMENT_CHARS } from './core'
 
 export { analyzeSegment } from './analyze'
 
-/** 単語帳・解析履歴・学習記録の保存（このブラウザに保存） */
-export { useStoredCollection } from './collections.local'
+/** 単語帳・保存した文章・学習記録の保存（このブラウザに保存） */
+export { deleteParts, savePart, usePartsOf, useStoredCollection, useSyncStatus } from './collections.local'
+
+/** 同時に解析する区間の数 */
+export const ANALYZE_CONCURRENCY = 3
+
+/** ブラウザの音声合成で読めなかったときの読み上げ（Webサイト版にはない） */
+export async function speakFallback(_text: string, _lang: string, _rate: number): Promise<boolean> {
+  return false
+}
 
 /** 解析に Anthropic の APIキーが必要か */
 export const REQUIRES_API_KEY = true

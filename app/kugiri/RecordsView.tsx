@@ -6,7 +6,7 @@ import type { StoragePlace } from '@/lib/kugiri/collections.local'
 import { dayKey, dayTotal, formatDuration, lastNDays, streak } from '@/lib/kugiri/records'
 import { speak } from '@/lib/kugiri/speech'
 import type { DayLog, StudyCard, StudySession } from '@/lib/kugiri/types'
-import { Button, CARD, FOREIGN_FONT, PageTitle, SpeakButton } from './ui'
+import { Button, CARD, FOREIGN_FONT, PageTitle, SpeakButton, SpeakText } from './ui'
 
 const WEEK = ['日', '月', '火', '水', '木', '金', '土']
 const CHART_DAYS = 14
@@ -115,13 +115,13 @@ export default function RecordsView({
                 {weak.map((c) => (
                   <li key={c.id} className={`${CARD} flex items-center gap-3 px-5 py-4`}>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xl font-bold" style={FOREIGN_FONT}>
-                        {c.front}
+                      <p className="truncate">
+                        <SpeakText text={c.front} lang={c.languageCode} rate={speechRate} className="text-xl font-bold" style={FOREIGN_FONT} />
                       </p>
                       <p className="truncate text-sm text-kg-sub">{c.back}</p>
                     </div>
                     <span className="shrink-0 rounded-full bg-[#fff0f1] px-3 py-1 text-xs font-bold text-[#c22c3c]">わからない {c.lapses}回</span>
-                    <SpeakButton label={`${c.front} を読み上げ`} onSpeak={() => speak(c.front, c.languageCode, speechRate)} className="-mr-2" />
+                    <SpeakButton label={`${c.front} を読み上げ`} onSpeak={() => speak(c.front, c.languageCode, speechRate)} text={c.front} className="-mr-2" />
                   </li>
                 ))}
               </ul>

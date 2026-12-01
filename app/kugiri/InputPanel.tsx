@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import type { SyncStatus } from '@/lib/kugiri/collections.local'
 import { splitIntoSegments } from '@/lib/kugiri/core'
+import { isComplete } from '@/lib/kugiri/library'
 import { SEGMENT_CHARS } from '@/lib/kugiri/platform'
-import type { Analysis } from '@/lib/kugiri/types'
+import type { AnalysisMeta } from '@/lib/kugiri/types'
 import { ArrowUpIcon, CARD, ChevronRightIcon, CloseIcon, FOREIGN_FONT, GearIcon, IconButton, MinusCircleIcon, PageTitle } from './ui'
 
 function formatDate(ms: number): string {
@@ -13,6 +15,38 @@ function formatDate(ms: number): string {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   }
   return d.getFullYear() === now.getFullYear() ? `${d.getMonth() + 1}/${d.getDate()}` : `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`
+}
+
+function CloudIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.2 4.7 4.7 0 0 0 7 18.5Z" />
+    </svg>
+  )
+}
+
+/** 保存の状態を1行で（クラウドの同期のように） */
+function SyncLine({ sync }: { sync: SyncStatus }) {
+  if (!sync.ready) return null
+  if (sync.place === 'browser') {
+    return <p className="mt-2 px-1 text-xs text-kg-muted">この端末に保存されます</p>
+  }
+  if (sync.failed > 0) {
+    return (
+      <p className="mt-2 flex items-center gap-1.5 px-1 text-xs text-kg-again">
+        <CloudIcon /> 保存できていないものがあります
+        <button type="button" onClick={sync.retry} className="ml-1 font-bold underline underline-offset-2">
+          もう一度保存
+        </button>
+      </p>
+    )
+  }
+  return (
+    <p className="mt-2 flex items-center gap-1.5 px-1 text-xs text-kg-muted">
+      <CloudIcon className={`h-4 w-4 ${sync.pending > 0 ? 'animate-pulse text-kg-purple' : 'text-kg-good'}`} />
+      {sync.pending > 0 ? '保存中…' : 'アカウントに保存済み（スマホとPCで同じ）'}
+    </p>
+  )
 }
 
 /** ホーム: 文章を貼って ↑ を押すだけ。下に保存した文章が並ぶ */
@@ -25,7 +59,10 @@ export default function InputPanel({
   onOpenSettings,
   jobRunning,
   onOpenJob,
-  history,
+  library,
+  loaded,
+  running,
+  sync,
   onOpenHistory,
   onDeleteHistory,
 }: {
@@ -37,9 +74,12 @@ export default function InputPanel({
   onOpenSettings: () => void
   jobRunning: boolean
   onOpenJob: () => void
-  history: Analysis[]
+  library: AnalysisMeta[]
+  loaded: boolean
+  running: { id: string; done: number; total: number } | null
+  sync: SyncStatus
   onOpenHistory: (id: string) => void
-  onDeleteHistory: (a: Analysis) => void
+  onDeleteHistory: (meta: AnalysisMeta) => void
 }) {
   const [editing, setEditing] = useState(false)
   const trimmed = text.trim()
@@ -100,14 +140,6 @@ export default function InputPanel({
         </div>
       </div>
 
-      {jobRunning && (
-        <button type="button" onClick={onOpenJob} className="mt-3 flex w-full items-center gap-2 px-1 text-left text-sm font-medium text-kg-purple">
-          <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-kg-purple" />
-          解析中
-          <ChevronRightIcon className="ml-auto h-4 w-4" />
-        </button>
-      )}
-
       {!hasKey && (
         <button type="button" onClick={onOpenSettings} className="mt-3 px-1 text-sm font-medium text-kg-purple">
           APIキーを設定する
@@ -116,16 +148,19 @@ export default function InputPanel({
 
       {/* 保存した文章 */}
       <section className="mt-10">
-        <div className="mb-2 flex items-baseline justify-between px-1">
+        <div className="flex items-baseline justify-between px-1">
           <h2 className="text-xl font-bold">保存した文章</h2>
-          {history.length > 0 && (
+          {library.length > 0 && (
             <button type="button" onClick={() => setEditing((v) => !v)} className="text-base font-medium text-kg-purple">
               {editing ? '完了' : '編集'}
             </button>
           )}
         </div>
+        <SyncLine sync={sync} />
 
-        {history.length === 0 ? (
+        {!loaded ? (
+          <p className="px-1 py-10 text-center text-sm text-kg-muted">読み込み中…</p>
+        ) : library.length === 0 ? (
           <div className="px-1 py-10 text-center">
             <p className="text-sm text-kg-muted">解析した文章はここに保存されます</p>
             <button type="button" onClick={onSample} className="mt-3 text-sm font-medium text-kg-purple">
@@ -133,34 +168,50 @@ export default function InputPanel({
             </button>
           </div>
         ) : (
-          <ul className={`${CARD} divide-y divide-kg-line overflow-hidden`}>
-            {history.map((a) => (
-              <li key={a.id} className="flex items-center">
-                {editing && (
-                  <button type="button" onClick={() => onDeleteHistory(a)} aria-label={`「${a.title}」を削除`} className="pl-4 text-kg-again">
-                    <MinusCircleIcon className="h-6 w-6" />
+          <ul className={`${CARD} mt-3 divide-y divide-kg-line overflow-hidden`}>
+            {library.map((m) => {
+              const isRunning = running?.id === m.id
+              const status = isRunning
+                ? `解析中 ${running.done}/${running.total}`
+                : !isComplete(m)
+                  ? `途中まで ${m.doneParts}/${m.parts}`
+                  : null
+              return (
+                <li key={m.id} className="flex items-center">
+                  {editing && (
+                    <button type="button" onClick={() => onDeleteHistory(m)} aria-label={`「${m.title}」を削除`} className="pl-4 text-kg-again">
+                      <MinusCircleIcon className="h-6 w-6" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => !editing && (isRunning ? onOpenJob() : onOpenHistory(m.id))}
+                    className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-3 text-left active:bg-kg-pill"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-kg-soft text-sm font-bold text-kg-purple" aria-hidden="true">
+                      {isRunning ? (
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-kg-purple/30 border-t-kg-purple" />
+                      ) : (
+                        (m.language || '文').slice(0, 1)
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1 py-0.5">
+                      <span className="block truncate text-[17px] font-medium text-kg-ink" style={FOREIGN_FONT}>
+                        {m.title}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[13px] text-kg-muted">
+                        {status ? (
+                          <span className="font-medium text-kg-purple">{status}</span>
+                        ) : (
+                          [m.language, `${m.vocabCount}語`, formatDate(m.createdAt)].filter(Boolean).join(' ・ ')
+                        )}
+                      </span>
+                    </span>
+                    {!editing && <ChevronRightIcon className="h-5 w-5 shrink-0 text-kg-faint" />}
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => !editing && onOpenHistory(a.id)}
-                  className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-3 text-left active:bg-kg-pill"
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-kg-soft text-sm font-bold text-kg-purple" aria-hidden="true">
-                    {(a.language || '文').slice(0, 1)}
-                  </span>
-                  <span className="min-w-0 flex-1 py-0.5">
-                    <span className="block truncate text-[17px] font-medium text-kg-ink" style={FOREIGN_FONT}>
-                      {a.title}
-                    </span>
-                    <span className="mt-0.5 block truncate text-[13px] text-kg-muted">
-                      {[a.language, `${a.vocabulary.length}語`, formatDate(a.createdAt)].filter(Boolean).join(' ・ ')}
-                    </span>
-                  </span>
-                  {!editing && <ChevronRightIcon className="h-5 w-5 shrink-0 text-kg-faint" />}
-                </button>
-              </li>
-            ))}
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>

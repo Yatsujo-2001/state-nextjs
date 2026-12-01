@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 明るい配色に統一したデザイン（参考画像に合わせる）。テーマ切り替えは行わない */
+:root {
+  --kg-latin: 'Jost', 'Helvetica Neue', Arial, sans-serif;
+  --font-noto: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+  color-scheme: light;
+}
+
+html,
+body {
+  background-color: #f4f5f8;
+  color: #111216;
+}
+
+body {
+  margin: 0;
+  font-family: var(--kg-latin), var(--font-noto), sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid #a03cf0;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

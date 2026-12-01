@@ -85,6 +85,34 @@ export interface StudyCard {
   lastReviewed?: number
 }
 
+/**
+ * 「保存した文章」の一覧に出す情報。
+ * 本文と解析結果は区間ごとに AnalysisPart として別に保存する（長文でも1件の上限を超えないように）。
+ */
+export interface AnalysisMeta {
+  id: string
+  title: string
+  createdAt: number
+  updatedAt: number
+  language: string
+  languageCode: string
+  /** 区間の数 */
+  parts: number
+  /** 解析が終わった区間の数 */
+  doneParts: number
+  sentenceCount: number
+  vocabCount: number
+}
+
+/** 保存した文章の1区間（原文と、その解析結果。まだなら null） */
+export interface AnalysisPart {
+  /** 区間の番号を文字列にしたもの（"0", "1", …） */
+  id: string
+  index: number
+  text: string
+  result: SegmentResult | null
+}
+
 /** フラッシュカード1回分の記録 */
 export interface StudySession {
   at: number

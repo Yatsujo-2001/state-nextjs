@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { cardFromChunk, cardFromGrammar, cardFromVocab, cardKey } from '@/lib/kugiri/cards'
 import type { SegmentPhase } from '@/lib/kugiri/core'
-import { speak } from '@/lib/kugiri/speech'
+import { speak, useIsSpeaking } from '@/lib/kugiri/speech'
 import type { Chunk, GrammarPoint, Sentence, StudyCard, VocabItem } from '@/lib/kugiri/types'
 import {
   AddButton,
@@ -16,6 +16,7 @@ import {
   PlusIcon,
   SectionTitle,
   SpeakButton,
+  SpeakText,
   Toggle,
 } from './ui'
 import { WordCard } from './VocabPreview'
@@ -23,7 +24,7 @@ import { WordCard } from './VocabPreview'
 export type ResultBlock =
   | { kind: 'sentences'; sentences: Sentence[] }
   | { kind: 'running'; sentences: Partial<Sentence>[]; phase: SegmentPhase; text: string }
-  | { kind: 'pending'; text: string }
+  | { kind: 'pending'; text: string; idle?: boolean }
   | { kind: 'error'; text: string; message: string; segmentIndex: number }
 
 const PHASE_LABEL: Record<SegmentPhase, string> = {
@@ -69,6 +70,13 @@ interface ResultViewProps {
   onCancel?: () => void
   /** 「保存した文章」に入っているか */
   saved?: boolean
+  /** 本文を読み込み中 */
+  loading?: boolean
+  /** 本文が見つからない */
+  missing?: boolean
+  /** 途中まで解析した文章 */
+  incomplete?: { done: number; total: number }
+  onResume?: () => void
 }
 
 export default function ResultView(props: ResultViewProps) {
@@ -118,6 +126,25 @@ export default function ResultView(props: ResultViewProps) {
         </div>
       )}
 
+      {props.incomplete && !live && (
+        <div className={`${CARD} mb-5 flex flex-wrap items-center gap-3 px-5 py-4`}>
+          <div className="mr-auto">
+            <p className="text-sm font-bold">途中まで解析しています</p>
+            <p className="mt-0.5 text-xs tabular-nums text-kg-muted">
+              {props.incomplete.done} / {props.incomplete.total}
+            </p>
+          </div>
+          {props.onResume && (
+            <Button variant="primary" onClick={props.onResume} className="px-5 py-2.5">
+              続きを解析
+            </Button>
+          )}
+        </div>
+      )}
+
+      {props.loading && <p className="py-10 text-center text-sm text-kg-muted">読み込み中…</p>}
+      {props.missing && <p className="py-10 text-center text-sm text-kg-muted">本文を読み込めませんでした</p>}
+
       {live && (
         <div className={`${CARD} mb-5 px-5 py-4`}>
           <div className="flex items-center justify-between gap-3 text-sm text-kg-muted">
@@ -152,7 +179,7 @@ export default function ResultView(props: ResultViewProps) {
           if (block.kind === 'pending') {
             return (
               <div key={i} className="rounded-[24px] border-2 border-dashed border-kg-line p-5">
-                <p className="mb-2 text-xs font-bold text-kg-muted">待機中</p>
+                <p className="mb-2 text-xs font-bold text-kg-muted">{block.idle ? 'まだ解析していません' : '待機中'}</p>
                 <p className="line-clamp-3 text-base leading-relaxed text-kg-faint" style={FOREIGN_FONT}>
                   {block.text}
                 </p>
@@ -184,6 +211,7 @@ export default function ResultView(props: ResultViewProps) {
                 display={display}
                 cardKeys={cardKeys}
                 ctx={ctx}
+                rate={speechRate}
                 onSpeak={say}
                 onAddCards={onAddCards}
               />
@@ -229,7 +257,8 @@ export default function ResultView(props: ResultViewProps) {
                   item={v}
                   added={cardKeys.has(cardKey('word', v.lemma || v.word))}
                   hideMeaning={display.hideMeaning}
-                  onSpeak={() => say(v.lemma || v.word)}
+                  lang={languageCode}
+                  rate={speechRate}
                   onAdd={() => onAddCards([cardFromVocab(v, ctx)])}
                 />
               </li>
@@ -270,6 +299,8 @@ export default function ResultView(props: ResultViewProps) {
                 item={g}
                 added={cardKeys.has(cardKey('grammar', g.pattern))}
                 hideMeaning={display.hideMeaning}
+                lang={languageCode}
+                rate={speechRate}
                 onAdd={() => onAddCards([cardFromGrammar(g, ctx)])}
               />
             ))}
@@ -287,6 +318,7 @@ function SentenceCard({
   display,
   cardKeys,
   ctx,
+  rate,
   onSpeak,
   onAddCards,
 }: {
@@ -295,6 +327,7 @@ function SentenceCard({
   display: DisplayOptions
   cardKeys: Set<string>
   ctx: CardContext
+  rate: number
   onSpeak: (text: string) => void
   onAddCards: (cards: StudyCard[]) => void
 }) {
@@ -325,7 +358,7 @@ function SentenceCard({
               ＋ 区切りを全部追加
             </button>
           )}
-          <SpeakButton label="文を読み上げ" onSpeak={() => onSpeak(full.original)} />
+          <SpeakButton label="文を読み上げ" onSpeak={() => onSpeak(full.original)} text={full.original} />
         </div>
       </div>
 
@@ -336,42 +369,30 @@ function SentenceCard({
       )}
 
       <div className="flex flex-wrap gap-2">
-        {chunks.map((c, i) => {
-          const active = selected === i
-          const added = complete && isAdded(c)
-          return (
-            <button
-              key={i}
-              type="button"
-              onClick={() => setSelected(active ? null : i)}
-              aria-pressed={active}
-              className={`relative flex min-w-[3rem] flex-col items-start rounded-2xl px-3.5 py-2.5 text-left transition ${
-                active ? 'bg-kg-soft ring-2 ring-kg-purple' : 'bg-kg-bg hover:bg-[#eceef3]'
-              }`}
-            >
-              {added && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-kg-good" aria-label="単語帳に追加済み" />}
-              <span className="text-xl font-medium leading-tight text-kg-ink" style={FOREIGN_FONT}>
-                {c.text}
-              </span>
-              {display.showReading && c.reading && <span className="mt-0.5 text-[11px] leading-tight text-kg-muted">{c.reading}</span>}
-              <span className={`mt-1 text-[13px] font-medium leading-snug text-kg-purple ${display.hideMeaning && !active ? 'select-none blur-[5px]' : ''}`}>
-                {c.meaning ?? '…'}
-              </span>
-            </button>
-          )
-        })}
+        {chunks.map((c, i) => (
+          <ChunkChip
+            key={i}
+            chunk={c}
+            active={selected === i}
+            added={complete && isAdded(c)}
+            display={display}
+            onTap={() => {
+              // タップした区切りを読み上げて、解説を開く（もう一度タップで閉じる）
+              onSpeak(c.text)
+              setSelected(selected === i ? null : i)
+            }}
+          />
+        ))}
       </div>
 
       {current && (
         <div className="mt-3 rounded-2xl bg-kg-soft p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-2xl font-bold text-kg-ink" style={FOREIGN_FONT}>
-                {current.text}
-              </p>
+              <SpeakText text={current.text} lang={ctx.languageCode} rate={rate} className="text-2xl font-bold text-kg-ink" style={FOREIGN_FONT} />
               {current.reading && <p className="mt-0.5 text-xs text-kg-muted">{current.reading}</p>}
             </div>
-            <SpeakButton label="区切りを読み上げ" onSpeak={() => onSpeak(current.text)} className="-mr-2 -mt-1" />
+            <SpeakButton label="区切りを読み上げ" onSpeak={() => onSpeak(current.text)} text={current.text} className="-mr-2 -mt-1" />
           </div>
           <p className="mt-2 text-base font-bold text-kg-ink">{current.meaning}</p>
           {current.note && (
@@ -407,15 +428,55 @@ function SentenceCard({
   )
 }
 
+/** 区切り1つ。読み上げ中はふちが光る */
+function ChunkChip({
+  chunk,
+  active,
+  added,
+  display,
+  onTap,
+}: {
+  chunk: Chunk
+  active: boolean
+  added: boolean
+  display: DisplayOptions
+  onTap: () => void
+}) {
+  const speaking = useIsSpeaking(chunk.text)
+  return (
+    <button
+      type="button"
+      onClick={onTap}
+      aria-pressed={active}
+      className={`relative flex min-w-[3rem] flex-col items-start rounded-2xl px-3.5 py-2.5 text-left transition ${
+        active || speaking ? 'bg-kg-soft ring-2 ring-kg-purple' : 'bg-kg-bg hover:bg-[#eceef3]'
+      }`}
+    >
+      {added && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-kg-good" aria-label="単語帳に追加済み" />}
+      <span className="text-xl font-medium leading-tight text-kg-ink" style={FOREIGN_FONT}>
+        {chunk.text}
+      </span>
+      {display.showReading && chunk.reading && <span className="mt-0.5 text-[11px] leading-tight text-kg-muted">{chunk.reading}</span>}
+      <span className={`mt-1 text-[13px] font-medium leading-snug text-kg-purple ${display.hideMeaning && !active ? 'select-none blur-[5px]' : ''}`}>
+        {chunk.meaning ?? '…'}
+      </span>
+    </button>
+  )
+}
+
 function GrammarCard({
   item,
   added,
   hideMeaning,
+  lang,
+  rate,
   onAdd,
 }: {
   item: GrammarPoint
   added: boolean
   hideMeaning: boolean
+  lang: string
+  rate: number
   onAdd: () => void
 }) {
   const [reveal, setReveal] = useState(false)
@@ -427,8 +488,8 @@ function GrammarCard({
           <AddButton compact added={added} onAdd={onAdd} />
         </div>
       </div>
-      <p className="mt-3 text-2xl font-bold text-kg-ink" style={FOREIGN_FONT}>
-        {item.pattern}
+      <p className="mt-3">
+        <SpeakText text={item.pattern} lang={lang} rate={rate} className="text-2xl font-bold text-kg-ink" style={FOREIGN_FONT} />
       </p>
       <button
         type="button"
@@ -439,8 +500,8 @@ function GrammarCard({
       </button>
       {item.explanation && <p className="mt-2 text-sm leading-relaxed text-kg-muted">{item.explanation}</p>}
       {item.example && (
-        <p className="mt-3 rounded-2xl bg-kg-bg px-4 py-3 text-sm leading-relaxed text-kg-sub" style={FOREIGN_FONT}>
-          {item.example}
+        <p className="mt-3 rounded-2xl bg-kg-bg px-4 py-3 text-sm leading-relaxed text-kg-sub">
+          <SpeakText text={item.example} lang={lang} rate={rate} style={FOREIGN_FONT} />
         </p>
       )}
     </li>

@@ -5,7 +5,7 @@ import { KIND_LABEL, MAX_BOX, cardsToCsv, isDue, statusOf } from '@/lib/kugiri/c
 import { saveTextFile } from '@/lib/kugiri/platform'
 import { speak } from '@/lib/kugiri/speech'
 import type { CardKind, StudyCard } from '@/lib/kugiri/types'
-import { Button, CARD, DownloadIcon, FOREIGN_FONT, IconButton, PageTitle, Pill, SpeakButton, TrashIcon } from './ui'
+import { Button, CARD, DownloadIcon, FOREIGN_FONT, IconButton, PageTitle, Pill, SpeakButton, SpeakText, TrashIcon } from './ui'
 
 type Filter = 'all' | CardKind
 
@@ -136,7 +136,7 @@ export default function ListView({
                     <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${status.className}`}>{status.label}</span>
                   </div>
                   <div className="-mr-3 -mt-2 flex items-center">
-                    <SpeakButton label={`${c.front} を読み上げ`} onSpeak={() => speak(c.front, c.languageCode, speechRate)} />
+                    <SpeakButton label={`${c.front} を読み上げ`} onSpeak={() => speak(c.front, c.languageCode, speechRate)} text={c.front} />
                     {editing && (
                       <IconButton label={`${c.front} を削除`} onClick={() => onDelete(c.id)} className="text-kg-again hover:bg-[#fff3f4] hover:text-kg-again">
                         <TrashIcon />
@@ -144,8 +144,8 @@ export default function ListView({
                     )}
                   </div>
                 </div>
-                <p className="mt-3 text-[28px] font-bold leading-tight tracking-tight" style={FOREIGN_FONT}>
-                  {c.front}
+                <p className="mt-3">
+                  <SpeakText text={c.front} lang={c.languageCode} rate={speechRate} className="text-[28px] font-bold leading-tight tracking-tight" style={FOREIGN_FONT} />
                 </p>
                 {c.reading && <p className="mt-1 text-sm text-kg-muted">{c.reading}</p>}
                 <p className="mt-2 text-lg text-kg-sub">{c.back}</p>

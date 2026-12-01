@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AnalyzeError,
-  buildAnalysis,
   makeTitle,
   mergeResults,
   runWithConcurrency,
@@ -11,20 +10,27 @@ import {
   type SegmentPhase,
 } from '@/lib/kugiri/core'
 import {
+  ANALYZE_CONCURRENCY,
   INITIAL_DRAFT,
   REQUIRES_API_KEY,
   SEGMENT_CHARS,
   analyzeSegment,
+  deleteParts,
+  savePart,
+  usePartsOf,
   useStoredCollection,
+  useSyncStatus,
 } from '@/lib/kugiri/platform'
 import { cardFromVocab, cardKey, gradeCard, isDue, newId, type Grade } from '@/lib/kugiri/cards'
+import { byNewestMeta, makePart, materialize, metaFrom, splitLegacy } from '@/lib/kugiri/library'
 import { addGrade, addSession } from '@/lib/kugiri/records'
 import { SAMPLE_ANALYSIS } from '@/lib/kugiri/sample'
-import { primeSpeech } from '@/lib/kugiri/speech'
-import { clearStorage, usePersistentState } from '@/lib/kugiri/storage'
+import { clearStorage, readStorage, usePersistentState, writeStorage } from '@/lib/kugiri/storage'
 import {
   DEFAULT_SETTINGS,
   type Analysis,
+  type AnalysisMeta,
+  type AnalysisPart,
   type DayLog,
   type GrammarPoint,
   type SegmentResult,
@@ -44,12 +50,14 @@ import { BookIcon, CardsIcon, ChartIcon, HomeIcon } from './ui'
 
 type Tab = 'analyze' | 'list' | 'study' | 'records'
 
-/** 保存しておく解析の数（古いものから消える） */
-const HISTORY_LIMIT = 200
+/** 保存しておく文章の数（古いものから消える） */
+const LIBRARY_LIMIT = 200
 /** 以前の「ゆっくり」の速さ。新しい「ゆっくり」に読み替える */
 const OLD_SLOW_RATE = 0.7
 
 interface SegmentState {
+  /** 保存した文章の何番目の区間か */
+  partIndex: number
   text: string
   status: 'pending' | 'running' | 'done' | 'error'
   phase: SegmentPhase
@@ -63,7 +71,6 @@ interface Job {
   id: string
   createdAt: number
   title: string
-  sourceText: string
   segments: SegmentState[]
 }
 
@@ -90,7 +97,6 @@ function completedPartial(partial?: Partial<SegmentResult>): Partial<SegmentResu
 }
 
 const byCreated = (a: StudyCard, b: StudyCard) => a.createdAt - b.createdAt
-const byNewest = (a: Analysis, b: Analysis) => b.createdAt - a.createdAt
 const byDay = (a: DayLog, b: DayLog) => a.id.localeCompare(b.id)
 
 const TABS: { id: Tab; label: string; Icon: typeof HomeIcon }[] = [
@@ -113,7 +119,8 @@ export default function KugiriApp() {
     return s
   }, [storedSettings])
   const [cards, setCards, cardsMeta] = useStoredCollection<StudyCard>('cards', byCreated)
-  const [history, setHistory] = useStoredCollection<Analysis>('history', byNewest)
+  const [library, setLibrary, libraryMeta] = useStoredCollection<AnalysisMeta>('library', byNewestMeta)
+  const sync = useSyncStatus()
   const [days, setDays, daysMeta] = useStoredCollection<DayLog>('days', byDay)
   const [draft, setDraft] = usePersistentState<string>('draft', INITIAL_DRAFT)
 
@@ -146,17 +153,6 @@ export default function KugiriApp() {
     html.style.colorScheme = 'light'
     return () => {
       ;[html.style.backgroundColor, body.style.backgroundColor, body.style.color, html.style.colorScheme] = prev
-    }
-  }, [])
-
-  // 最初のタップで読み上げの準備をしておく（スピーカーを押したときの遅れをなくす）
-  useEffect(() => {
-    const onFirst = () => primeSpeech()
-    window.addEventListener('pointerup', onFirst, { once: true, capture: true })
-    window.addEventListener('keydown', onFirst, { once: true, capture: true })
-    return () => {
-      window.removeEventListener('pointerup', onFirst, { capture: true })
-      window.removeEventListener('keydown', onFirst, { capture: true })
     }
   }, [])
 
@@ -276,38 +272,53 @@ export default function KugiriApp() {
           if (err instanceof AnalyzeError && err.stopsAll) fatal = message
           updateSegment(target.id, i, { status: 'error', error: message, partial: undefined })
         }
-      })
+      }, ANALYZE_CONCURRENCY)
       controllers.current.delete(controller)
     },
     [updateSegment],
   )
 
-  /** 解析できた分を「保存した文章」に入れる（同じ解析は上書き） */
-  const persistJob = useCallback(
-    (j: Job) => {
-      const segments = j.segments.filter((s) => s.status === 'done')
-      if (segments.length === 0) return
-      const analysis = buildAnalysis(
-        j.id,
-        segments.map((s) => s.text).join('\n'),
-        segments.map((s) => s.result ?? {}),
-        j.createdAt,
-      )
-      setHistory((h) => [analysis, ...h.filter((a) => a.id !== j.id)].slice(0, HISTORY_LIMIT))
+  // ---- 保存した文章（クラウドのように、押した瞬間から保存する） ----
+
+  /** 一覧の情報を入れる（なければ追加、あれば置き換え）。上限を超えた古いものは本文ごと消す */
+  const upsertMeta = useCallback(
+    (meta: AnalysisMeta) => {
+      setLibrary((prev) => {
+        const next = [meta, ...prev.filter((m) => m.id !== meta.id)].sort(byNewestMeta)
+        for (const old of next.slice(LIBRARY_LIMIT)) deleteParts(old.id, old.parts)
+        return next.slice(0, LIBRARY_LIMIT)
+      })
     },
-    [setHistory],
+    [setLibrary],
   )
 
-  // 解析が終わったら（一部失敗していても、できた分を）自動で保存する
+  const partsOfJob = (j: Job): AnalysisPart[] =>
+    j.segments.map((s) => makePart(s.partIndex, s.text, s.status === 'done' ? s.result ?? null : null))
+
+  // 区間の解析が終わるたびに、その区間と一覧の情報を保存する
+  const persisted = useRef(new Map<string, Set<number>>())
   useEffect(() => {
-    if (!job || job.segments.some((s) => s.status === 'running' || s.status === 'pending')) return
-    persistJob(job)
-    if (job.segments.every((s) => s.status === 'done')) {
+    if (!job) return
+    let saved = persisted.current.get(job.id)
+    if (!saved) {
+      saved = new Set()
+      persisted.current.set(job.id, saved)
+    }
+    let changed = false
+    for (const s of job.segments) {
+      if (s.status === 'done' && s.result && !saved.has(s.partIndex)) {
+        saved.add(s.partIndex)
+        changed = true
+        savePart(job.id, makePart(s.partIndex, s.text, s.result))
+      }
+    }
+    if (changed) upsertMeta(metaFrom(job, partsOfJob(job)))
+    const settled = !job.segments.some((s) => s.status === 'running' || s.status === 'pending')
+    if (settled && job.segments.every((s) => s.status === 'done')) {
       setJob(null)
-      setDraft('')
       if (job.segments.some((s) => s.truncated)) setToast('一部は長すぎて途中までになりました')
     }
-  }, [job, persistJob, setDraft, setToast])
+  }, [job, upsertMeta, setToast])
 
   const startAnalysis = () => {
     const text = draft.trim()
@@ -317,27 +328,101 @@ export default function KugiriApp() {
       setSettingsOpen(true)
       return
     }
-    const segments: SegmentState[] = splitIntoSegments(text, SEGMENT_CHARS).map((t) => ({
-      text: t,
-      status: 'pending',
-      phase: 'thinking',
-    }))
-    const next: Job = { id: newId(), createdAt: Date.now(), title: makeTitle(text), sourceText: text, segments }
+    const texts = splitIntoSegments(text, SEGMENT_CHARS)
+    if (texts.length === 0) return
+    const id = newId()
+    const createdAt = Date.now()
+    const title = makeTitle(text)
+    // 解析を始める前に、文章をそのまま保存しておく（途中で止まっても消えない）
+    const parts = texts.map((t, i) => makePart(i, t))
+    parts.forEach((p) => savePart(id, p))
+    upsertMeta(metaFrom({ id, title, createdAt }, parts))
+    persisted.current.set(id, new Set())
+    const next: Job = {
+      id,
+      createdAt,
+      title,
+      segments: texts.map((t, i) => ({ partIndex: i, text: t, status: 'pending', phase: 'thinking' })),
+    }
     setJob(next)
-    setOpenId(next.id)
+    setDraft('')
+    setOpenId(id)
     setPreviewOpen(false)
     goto('analyze')
     void runSegments(
       next,
-      segments.map((_, i) => i),
+      texts.map((_, i) => i),
     )
   }
+
+  /** 途中で止まった文章の、まだの区間を解析する */
+  const resume = (meta: AnalysisMeta, parts: AnalysisPart[]) => {
+    if (job && job.segments.some((s) => s.status === 'running' || s.status === 'pending')) return
+    const sorted = [...parts].sort((a, b) => a.index - b.index)
+    const segments: SegmentState[] = sorted.map((p) =>
+      p.result
+        ? { partIndex: p.index, text: p.text, status: 'done', phase: 'grammar', result: p.result }
+        : { partIndex: p.index, text: p.text, status: 'pending', phase: 'thinking' },
+    )
+    persisted.current.set(meta.id, new Set(sorted.filter((p) => p.result).map((p) => p.index)))
+    const next: Job = { id: meta.id, createdAt: meta.createdAt, title: meta.title, segments }
+    setJob(next)
+    void runSegments(
+      next,
+      segments.flatMap((s, i) => (s.status === 'pending' ? [i] : [])),
+    )
+  }
+
+  /** 削除（「元に戻す」に備えて、本文は少し待ってから消す） */
+  const removeAnalysis = (meta: AnalysisMeta) => {
+    if (job && job.id === meta.id) {
+      controllers.current.forEach((c) => c.abort())
+      setJob(null)
+    }
+    if (openId === meta.id) setOpenId(null)
+    setLibrary((prev) => prev.filter((m) => m.id !== meta.id))
+    const timer = window.setTimeout(() => deleteParts(meta.id, meta.parts), 6000)
+    setToast({
+      text: '削除しました',
+      action: {
+        label: '元に戻す',
+        run: () => {
+          clearTimeout(timer)
+          upsertMeta(meta)
+        },
+      },
+    })
+  }
+
+  // 以前の形式で保存されていた解析（このブラウザにあるもの）を、新しい形に移す
+  const legacyChecked = useRef(false)
+  useEffect(() => {
+    if (!libraryMeta.loaded || legacyChecked.current) return
+    legacyChecked.current = true
+    const legacy = readStorage<Analysis[]>('history', [])
+    if (!Array.isArray(legacy) || legacy.length === 0) return
+    const converted = new Set(readStorage<string[]>('legacyConverted', []))
+    const have = new Set(library.map((m) => m.id))
+    const todo = legacy.filter((a) => a && typeof a.id === 'string' && Array.isArray(a.sentences) && !have.has(a.id) && !converted.has(a.id))
+    if (todo.length === 0) return
+    const metas = todo.map((a) => {
+      const { meta, parts } = splitLegacy(a)
+      parts.forEach((p) => savePart(a.id, p))
+      return meta
+    })
+    setLibrary((prev) => [...prev, ...metas].sort(byNewestMeta).slice(0, LIBRARY_LIMIT))
+    writeStorage('legacyConverted', [...converted, ...todo.map((a) => a.id)])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [libraryMeta.loaded])
 
   const cancelJob = () => {
     controllers.current.forEach((c) => c.abort())
   }
 
   // ---- 表示 ----
+
+  // 開いている保存済みの文章の本文（区間）を読む
+  const openParts = usePartsOf(openId && openId !== SAMPLE_ANALYSIS.id ? openId : null)
 
   const jobRunning = !!job && job.segments.some((s) => s.status === 'running' || s.status === 'pending')
 
@@ -376,30 +461,58 @@ export default function KugiriApp() {
           onRetry={(i) => void runSegments(job, [i])}
           onRetryAll={() => void runSegments(job, errorIndices)}
           onCancel={cancelJob}
-          saved={!jobRunning && history.some((a) => a.id === job.id)}
+          saved
+        />
+      )
+    } else if (openId === SAMPLE_ANALYSIS.id) {
+      const analysis = SAMPLE_ANALYSIS
+      shown = analysis
+      resultView = (
+        <ResultView
+          title={analysis.title}
+          language={analysis.language}
+          languageCode={analysis.languageCode}
+          blocks={[{ kind: 'sentences', sentences: analysis.sentences }]}
+          vocabulary={analysis.vocabulary}
+          grammar={analysis.grammar}
+          isSample
+          cardKeys={cardKeys}
+          speechRate={settings.speechRate}
+          onAddCards={addCards}
+          onBack={() => setOpenId(null)}
+          onPreview={() => setPreviewOpen(true)}
+          onPractice={() => practiceWords(analysis)}
         />
       )
     } else {
-      const analysis = openId === SAMPLE_ANALYSIS.id ? SAMPLE_ANALYSIS : history.find((a) => a.id === openId)
-      if (analysis) {
+      const meta = library.find((m) => m.id === openId)
+      if (meta) {
+        const parts = [...openParts.parts].sort((a, b) => a.index - b.index)
+        const analysis = materialize(meta, parts)
+        const doneCount = parts.filter((p) => p.result).length
+        const incomplete = openParts.loaded && (doneCount < parts.length || meta.doneParts < meta.parts)
         shown = analysis
-        const current = analysis
         resultView = (
           <ResultView
             title={analysis.title}
             language={analysis.language}
             languageCode={analysis.languageCode}
-            blocks={[{ kind: 'sentences', sentences: analysis.sentences }]}
+            blocks={parts.map((p) =>
+              p.result ? { kind: 'sentences', sentences: p.result.sentences } : { kind: 'pending', text: p.text, idle: true },
+            )}
             vocabulary={analysis.vocabulary}
             grammar={analysis.grammar}
-            isSample={analysis.isSample}
+            loading={!openParts.loaded}
+            missing={openParts.loaded && parts.length === 0}
+            incomplete={incomplete ? { done: doneCount, total: Math.max(parts.length, meta.parts) } : undefined}
+            onResume={incomplete && !jobRunning && parts.length > 0 ? () => resume(meta, parts) : undefined}
             cardKeys={cardKeys}
             speechRate={settings.speechRate}
             onAddCards={addCards}
             onBack={() => setOpenId(null)}
             onPreview={() => setPreviewOpen(true)}
-            onPractice={() => practiceWords(current)}
-            saved={!analysis.isSample}
+            onPractice={analysis.vocabulary.length ? () => practiceWords(analysis) : undefined}
+            saved
           />
         )
       }
@@ -449,19 +562,20 @@ export default function KugiriApp() {
                 onOpenSettings={() => openSettings()}
                 jobRunning={jobRunning}
                 onOpenJob={() => job && setOpenId(job.id)}
-                history={history}
+                library={library}
+                loaded={libraryMeta.loaded}
+                running={
+                  job && jobRunning
+                    ? { id: job.id, done: job.segments.filter((s) => s.status === 'done').length, total: job.segments.length }
+                    : null
+                }
+                sync={sync}
                 onOpenHistory={(id) => {
                   setOpenId(id)
                   setPreviewOpen(false)
                   window.scrollTo({ top: 0 })
                 }}
-                onDeleteHistory={(a) => {
-                  setHistory((h) => h.filter((x) => x.id !== a.id))
-                  setToast({
-                    text: '削除しました',
-                    action: { label: '元に戻す', run: () => setHistory((h) => [a, ...h].sort(byNewest)) },
-                  })
-                }}
+                onDeleteHistory={removeAnalysis}
               />
             )
           ))}
@@ -576,13 +690,17 @@ export default function KugiriApp() {
         onClose={() => setSettingsOpen(false)}
         notice={settingsNotice}
         cardCount={cards.length}
-        historyCount={history.length}
-        onClearHistory={() => setHistory([])}
+        historyCount={library.length}
+        onClearHistory={() => {
+          library.forEach((m) => deleteParts(m.id, m.parts))
+          setLibrary([])
+        }}
         onClearAll={() => {
-          clearStorage(['settings', 'cards', 'history', 'draft', 'days'])
+          library.forEach((m) => deleteParts(m.id, m.parts))
+          clearStorage(['settings', 'cards', 'history', 'draft', 'days', 'library', 'legacyConverted'])
           setSettings(DEFAULT_SETTINGS)
           setCards([])
-          setHistory([])
+          setLibrary([])
           setDays([])
           setDraft('')
           setOpenId(null)
