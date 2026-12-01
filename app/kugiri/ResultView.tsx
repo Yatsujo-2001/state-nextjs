@@ -12,6 +12,7 @@ import {
   CARD,
   CheckIcon,
   FOREIGN_FONT,
+  Furigana,
   InfoRow,
   Pill,
   PlusIcon,
@@ -259,6 +260,7 @@ export default function ResultView(props: ResultViewProps) {
                   item={v}
                   added={cardKeys.has(cardKey('word', v.lemma || v.word))}
                   hideMeaning={display.hideMeaning}
+                  showReading={display.showReading}
                   lang={languageCode}
                   rate={speechRate}
                   onAdd={() => onAddCards([cardFromVocab(v, ctx)])}
@@ -301,6 +303,7 @@ export default function ResultView(props: ResultViewProps) {
                 item={g}
                 added={cardKeys.has(cardKey('grammar', g.pattern))}
                 hideMeaning={display.hideMeaning}
+                showReading={display.showReading}
                 lang={languageCode}
                 rate={speechRate}
                 onAdd={() => onAddCards([cardFromGrammar(g, ctx)])}
@@ -397,7 +400,7 @@ function SentenceCard({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 pt-1">
               <SpeakText text={spokenOf(current)} lang={ctx.languageCode} rate={rate} className="text-2xl font-bold leading-relaxed text-kg-ink" style={FOREIGN_FONT}>
-                <Ruby text={current.text} reading={current.reading} rtClassName="text-xs" />
+                <Ruby text={current.text} reading={current.reading} rtClassName="text-xs text-kg-muted" />
               </SpeakText>
             </div>
             <SpeakButton label="区切りを読み上げ" onSpeak={() => onSpeak(spokenOf(current))} text={spokenOf(current)} className="-mr-2 -mt-1" />
@@ -412,11 +415,17 @@ function SentenceCard({
             )}
             {current.breakdown && (
               <InfoRow label="成り立ち">
-                <span style={FOREIGN_FONT}>{current.breakdown}</span>
+                <span style={FOREIGN_FONT}>
+                  <Furigana text={current.breakdown} show={display.showReading} />
+                </span>
               </InfoRow>
             )}
             {current.hanja && <InfoRow label="漢字">{current.hanja}</InfoRow>}
-            {current.note && <InfoRow label="解説">{current.note}</InfoRow>}
+            {current.note && (
+              <InfoRow label="解説">
+                <Furigana text={current.note} show={display.showReading} />
+              </InfoRow>
+            )}
           </dl>
           {complete && current.meaning && (
             <div className="mt-3">
@@ -501,6 +510,7 @@ function GrammarCard({
   item,
   added,
   hideMeaning,
+  showReading,
   lang,
   rate,
   onAdd,
@@ -508,6 +518,7 @@ function GrammarCard({
   item: GrammarPoint
   added: boolean
   hideMeaning: boolean
+  showReading: boolean
   lang: string
   rate: number
   onAdd: () => void
@@ -522,7 +533,9 @@ function GrammarCard({
         </div>
       </div>
       <p className="mt-3">
-        <SpeakText text={item.pattern} lang={lang} rate={rate} className="text-2xl font-bold text-kg-ink" style={FOREIGN_FONT} />
+        <SpeakText text={item.pattern} lang={lang} rate={rate} className="text-2xl font-bold text-kg-ink" style={FOREIGN_FONT}>
+          <Furigana text={item.pattern} show={showReading} rtClassName="text-xs text-kg-muted" leading="leading-[1.9]" />
+        </SpeakText>
       </p>
       <button
         type="button"
@@ -531,7 +544,11 @@ function GrammarCard({
       >
         {item.meaning}
       </button>
-      {item.explanation && <p className="mt-2 text-sm leading-relaxed text-kg-muted">{item.explanation}</p>}
+      {item.explanation && (
+        <p className="mt-2 text-sm leading-relaxed text-kg-muted">
+          <Furigana text={item.explanation} show={showReading} rtClassName="text-[10px] text-kg-faint" />
+        </p>
+      )}
       {item.example && (
         <p className="mt-3 rounded-2xl bg-kg-bg px-4 py-3 text-sm leading-relaxed text-kg-sub">
           <SpeakText text={item.example} lang={lang} rate={rate} style={FOREIGN_FONT} />

@@ -1,6 +1,7 @@
 'use client'
 
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react'
+import { Fragment, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
+import { furiganaParts, hasHangul } from '@/lib/kugiri/hangul'
 import { speak, useIsSpeaking } from '@/lib/kugiri/speech'
 
 /** 外国語テキスト用のフォント（ラテン文字は Jost、ハングル・中国語は OS のフォント） */
@@ -292,13 +293,13 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
 
 /**
  * 文字の上に読みを小さく載せる（ルビ）。読みがない・非表示のときは文字だけ。
- * 読みが文字より長くても、文字の幅を無理に広げないように rt をはみ出させる。
+ * rtClassName で読みの大きさ・色を変えられる（指定すると既定の大きさ・色と入れ替わる）。
  */
 export function Ruby({
   text,
   reading,
   show = true,
-  rtClassName = '',
+  rtClassName = 'text-[11px] text-kg-muted',
 }: {
   text: ReactNode
   reading?: string
@@ -310,9 +311,34 @@ export function Ruby({
     <ruby className="[ruby-align:center] [ruby-position:over]">
       {text}
       <rp>（</rp>
-      <rt className={`select-none pb-0.5 text-[11px] font-normal not-italic leading-none tracking-normal text-kg-muted ${rtClassName}`}>{reading}</rt>
+      <rt className={`select-none pb-0.5 font-normal not-italic leading-none tracking-normal ${rtClassName}`}>{reading}</rt>
       <rp>）</rp>
     </ruby>
+  )
+}
+
+/**
+ * 日本語の解説などに混ざった韓国語に、ふりがな（カタカナ）を付ける。
+ * ふりがなの分だけ行の間を広げる。
+ */
+export function Furigana({
+  text,
+  show = true,
+  rtClassName = 'text-[10px] text-kg-muted',
+  leading = 'leading-[2.3]',
+}: {
+  text: string
+  show?: boolean
+  rtClassName?: string
+  leading?: string
+}) {
+  if (!show || !hasHangul(text)) return <>{text}</>
+  return (
+    <span className={leading}>
+      {furiganaParts(text).map((p, i) =>
+        p.reading ? <Ruby key={i} text={p.text} reading={p.reading} rtClassName={rtClassName} /> : <Fragment key={i}>{p.text}</Fragment>,
+      )}
+    </span>
   )
 }
 

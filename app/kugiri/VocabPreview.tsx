@@ -4,13 +4,14 @@ import { useEffect, useRef, useState } from 'react'
 import { cardFromVocab, cardKey } from '@/lib/kugiri/cards'
 import { speak } from '@/lib/kugiri/speech'
 import type { StudyCard, VocabItem } from '@/lib/kugiri/types'
-import { AddButton, Button, CARD, CloseIcon, FOREIGN_FONT, IconButton, ListIcon, PageTitle, Pill, Ruby, SpeakButton, SpeakText } from './ui'
+import { AddButton, Button, CARD, CloseIcon, FOREIGN_FONT, IconButton, ListIcon, PageTitle, Pill, Furigana, Ruby, SpeakButton, SpeakText } from './ui'
 
 /** 参考画像のような単語カード（品詞・単語・読み・意味・くわしい解説・例文） */
 export function WordCard({
   item,
   added,
   hideMeaning = false,
+  showReading = true,
   lang,
   rate,
   onAdd,
@@ -18,6 +19,7 @@ export function WordCard({
   item: VocabItem
   added?: boolean
   hideMeaning?: boolean
+  showReading?: boolean
   lang: string
   rate: number
   onAdd?: () => void
@@ -40,7 +42,7 @@ export function WordCard({
       </div>
       <p className="mt-3">
         <SpeakText text={lemma} lang={lang} rate={rate} className="text-[30px] font-bold leading-snug tracking-tight text-kg-ink" style={FOREIGN_FONT}>
-          <Ruby text={lemma} reading={item.reading} rtClassName="text-[13px] tracking-normal" />
+          <Ruby text={lemma} reading={item.reading} show={showReading} rtClassName="text-[13px] text-kg-muted" />
         </SpeakText>
       </p>
       <button type="button" onClick={() => setReveal((v) => !v)} className={`mt-1 block text-left text-lg font-medium text-kg-ink ${blur}`}>
@@ -48,10 +50,18 @@ export function WordCard({
       </button>
       {item.word && item.word !== lemma && (
         <p className="mt-1 text-xs text-kg-muted">
-          本文では「<span style={FOREIGN_FONT}>{item.word}</span>」
+          本文では「
+          <span style={FOREIGN_FONT}>
+            <Furigana text={item.word} show={showReading} leading="leading-[2.1]" />
+          </span>
+          」
         </p>
       )}
-      {item.detail && <p className={`mt-2.5 text-sm leading-relaxed text-kg-sub ${blur}`}>{item.detail}</p>}
+      {item.detail && (
+        <p className={`mt-2.5 text-sm leading-relaxed text-kg-sub ${blur}`}>
+          <Furigana text={item.detail} show={showReading} />
+        </p>
+      )}
       {item.example && (
         <div className="mt-3 rounded-2xl bg-kg-bg px-4 py-3">
           <p className="text-[15px] leading-relaxed text-kg-ink">

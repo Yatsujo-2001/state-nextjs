@@ -5,7 +5,7 @@ import { GRADE_LABEL, KIND_LABEL, findInExample, isDue, nextIntervalLabel, shuff
 import { formatClock, formatDuration } from '@/lib/kugiri/records'
 import { speak, useIsSpeaking } from '@/lib/kugiri/speech'
 import type { CardKind, StudyCard, StudySession } from '@/lib/kugiri/types'
-import { ArrowLeftIcon, BulbIcon, Button, CARD, CheckIcon, ChevronIcon, FOREIGN_FONT, PageTitle, SpeakText, SpeakerIcon, StarIcon, TimerIcon } from './ui'
+import { ArrowLeftIcon, BulbIcon, Button, CARD, CheckIcon, ChevronIcon, FOREIGN_FONT, Furigana, PageTitle, SpeakText, SpeakerIcon, StarIcon, TimerIcon } from './ui'
 
 /** 解析した文章の単語など、決まったカードで練習を始めるとき */
 export interface PracticePreset {
@@ -405,7 +405,11 @@ export default function StudyView({
                   </p>
                 )}
                 {session.revealed && current.exampleTranslation && <p className="mt-1.5 text-sm leading-relaxed text-kg-muted">{current.exampleTranslation}</p>}
-                {session.revealed && current.note && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-kg-muted">{current.note}</p>}
+                {session.revealed && current.note && (
+                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-kg-muted">
+                    <Furigana text={current.note} />
+                  </p>
+                )}
               </div>
             )}
           </section>
