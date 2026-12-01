@@ -47,9 +47,12 @@ export function cardFromChunk(chunk: Chunk, sentence: Sentence, ctx: CardContext
     ...baseCard(ctx),
     kind: 'phrase',
     front: chunk.text.replace(TRAILING_PUNCT, '') || chunk.text,
-    reading: chunk.reading,
+    // 数字などは実際の読み方（ハングルなど）も一緒に
+    reading: chunk.spoken ? `${chunk.spoken}（${chunk.reading}）` : chunk.reading,
     back: chunk.meaning,
-    note: chunk.note,
+    note: [chunk.breakdown, chunk.note].filter(Boolean).join('\n'),
+    hanja: chunk.hanja || undefined,
+    spoken: chunk.spoken ? chunk.spoken.replace(TRAILING_PUNCT, '') : undefined,
     example: sentence.original,
     exampleTranslation: sentence.translation,
   }
@@ -64,10 +67,11 @@ export function cardFromVocab(v: VocabItem, ctx: CardContext): StudyCard {
     front: lemma,
     reading: v.reading,
     back: v.meaning,
-    note: formNote,
+    note: [v.detail, formNote].filter(Boolean).join('\n'),
     example: v.example,
     exampleTranslation: v.exampleTranslation,
     pos: v.pos,
+    hanja: v.hanja || undefined,
     form: v.word,
   }
 }

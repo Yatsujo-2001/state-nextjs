@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { cardFromVocab, cardKey } from '@/lib/kugiri/cards'
 import { speak } from '@/lib/kugiri/speech'
 import type { StudyCard, VocabItem } from '@/lib/kugiri/types'
-import { AddButton, Button, CARD, CloseIcon, FOREIGN_FONT, IconButton, ListIcon, PageTitle, Pill, SpeakButton, SpeakText } from './ui'
+import { AddButton, Button, CARD, CloseIcon, FOREIGN_FONT, IconButton, ListIcon, PageTitle, Pill, Ruby, SpeakButton, SpeakText } from './ui'
 
-/** 参考画像のような単語カード（品詞・単語・意味・スピーカー） */
+/** 参考画像のような単語カード（品詞・単語・読み・意味・くわしい解説・例文） */
 export function WordCard({
   item,
   added,
@@ -24,26 +24,42 @@ export function WordCard({
 }) {
   const [reveal, setReveal] = useState(false)
   const lemma = item.lemma || item.word
+  const hidden = hideMeaning && !reveal
+  const blur = hidden ? 'select-none blur-[6px]' : ''
   return (
     <article className={`${CARD} px-6 pb-6 pt-5`}>
       <div className="flex items-start justify-between gap-2">
-        <Pill>{item.pos || '単語'}</Pill>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Pill>{item.pos || '単語'}</Pill>
+          {item.hanja && <Pill className="bg-kg-soft text-kg-purple">漢字 {item.hanja}</Pill>}
+        </div>
         <div className="-mr-3 -mt-2 flex items-center">
           <SpeakButton label={`${lemma} を読み上げ`} onSpeak={() => speak(lemma, lang, rate)} text={lemma} />
           {onAdd && <AddButton compact added={!!added} onAdd={onAdd} />}
         </div>
       </div>
       <p className="mt-3">
-        <SpeakText text={lemma} lang={lang} rate={rate} className="text-[30px] font-bold leading-tight tracking-tight text-kg-ink" style={FOREIGN_FONT} />
+        <SpeakText text={lemma} lang={lang} rate={rate} className="text-[30px] font-bold leading-snug tracking-tight text-kg-ink" style={FOREIGN_FONT}>
+          <Ruby text={lemma} reading={item.reading} rtClassName="text-[13px] tracking-normal" />
+        </SpeakText>
       </p>
-      {item.reading && <p className="mt-1 text-sm text-kg-muted">{item.reading}</p>}
-      <button
-        type="button"
-        onClick={() => setReveal((v) => !v)}
-        className={`mt-2 block text-left text-lg text-kg-sub ${hideMeaning && !reveal ? 'select-none blur-[6px]' : ''}`}
-      >
+      <button type="button" onClick={() => setReveal((v) => !v)} className={`mt-1 block text-left text-lg font-medium text-kg-ink ${blur}`}>
         {item.meaning}
       </button>
+      {item.word && item.word !== lemma && (
+        <p className="mt-1 text-xs text-kg-muted">
+          本文では「<span style={FOREIGN_FONT}>{item.word}</span>」
+        </p>
+      )}
+      {item.detail && <p className={`mt-2.5 text-sm leading-relaxed text-kg-sub ${blur}`}>{item.detail}</p>}
+      {item.example && (
+        <div className="mt-3 rounded-2xl bg-kg-bg px-4 py-3">
+          <p className="text-[15px] leading-relaxed text-kg-ink">
+            <SpeakText text={item.example} lang={lang} rate={rate} style={FOREIGN_FONT} />
+          </p>
+          {item.exampleTranslation && <p className={`mt-1 text-xs leading-relaxed text-kg-muted ${blur}`}>{item.exampleTranslation}</p>}
+        </div>
+      )}
     </article>
   )
 }

@@ -34,8 +34,8 @@ export function claudeUse<T = unknown>(name: string): Promise<T | null> {
 
 export const REQUIRES_API_KEY = false
 
-/** 閲覧者の Claude で解析するときは、1回の出力が長くなりすぎないよう短めに区切る */
-export const SEGMENT_CHARS = 400
+/** 閲覧者の Claude で解析するときは、1回の出力が長くなりすぎないよう短めに区切る（解説が詳しいぶん短めに） */
+export const SEGMENT_CHARS = 300
 
 export const INITIAL_DRAFT = ''
 
@@ -43,7 +43,7 @@ export const INITIAL_DRAFT = ''
 export const ANALYZE_CONCURRENCY = 2
 
 const FORMAT = `返答は次の形の JSON オブジェクト1つだけにしてください。前後に説明文を付けないでください。キーの順番もこの通りにしてください。
-{"language":"","languageCode":"","sentences":[{"original":"","chunks":[{"text":"","reading":"","meaning":"","note":""}],"translation":""}],"vocabulary":[{"word":"","lemma":"","reading":"","meaning":"","pos":"","example":"","exampleTranslation":""}],"grammar":[{"pattern":"","meaning":"","explanation":"","example":"","exampleTranslation":""}]}`
+{"language":"","languageCode":"","sentences":[{"original":"","chunks":[{"text":"","spoken":"","reading":"","meaning":"","breakdown":"","hanja":"","note":""}],"translation":"","literal":""}],"vocabulary":[{"word":"","lemma":"","reading":"","meaning":"","pos":"","hanja":"","detail":"","example":"","exampleTranslation":""}],"grammar":[{"pattern":"","meaning":"","explanation":"","example":"","exampleTranslation":""}]}`
 
 /** コードブロックなどが前に付いていても、最初の { から読む */
 const jsonPart = (text: string) => {

@@ -133,10 +133,11 @@ export default function ListView({
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Pill>{c.pos || KIND_LABEL[c.kind]}</Pill>
+                    {c.hanja && <Pill className="bg-kg-soft text-kg-purple">漢字 {c.hanja}</Pill>}
                     <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${status.className}`}>{status.label}</span>
                   </div>
                   <div className="-mr-3 -mt-2 flex items-center">
-                    <SpeakButton label={`${c.front} を読み上げ`} onSpeak={() => speak(c.front, c.languageCode, speechRate)} text={c.front} />
+                    <SpeakButton label={`${c.front} を読み上げ`} onSpeak={() => speak(c.spoken || c.front, c.languageCode, speechRate)} text={c.spoken || c.front} />
                     {editing && (
                       <IconButton label={`${c.front} を削除`} onClick={() => onDelete(c.id)} className="text-kg-again hover:bg-[#fff3f4] hover:text-kg-again">
                         <TrashIcon />
@@ -145,7 +146,9 @@ export default function ListView({
                   </div>
                 </div>
                 <p className="mt-3">
-                  <SpeakText text={c.front} lang={c.languageCode} rate={speechRate} className="text-[28px] font-bold leading-tight tracking-tight" style={FOREIGN_FONT} />
+                  <SpeakText text={c.spoken || c.front} lang={c.languageCode} rate={speechRate} className="text-[28px] font-bold leading-tight tracking-tight" style={FOREIGN_FONT}>
+                    {c.front}
+                  </SpeakText>
                 </p>
                 {c.reading && <p className="mt-1 text-sm text-kg-muted">{c.reading}</p>}
                 <p className="mt-2 text-lg text-kg-sub">{c.back}</p>

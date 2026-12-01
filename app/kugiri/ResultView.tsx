@@ -12,8 +12,10 @@ import {
   CARD,
   CheckIcon,
   FOREIGN_FONT,
+  InfoRow,
   Pill,
   PlusIcon,
+  Ruby,
   SectionTitle,
   SpeakButton,
   SpeakText,
@@ -339,7 +341,12 @@ function SentenceCard({
     original: sentence.original ?? chunks.map((c) => c.text).join(' '),
     chunks,
     translation: sentence.translation ?? '',
+    literal: sentence.literal ?? '',
   }
+  // 数字などが入っている文は、実際の読み方をつないで読み上げる（9개 → 아홉 개）
+  const spokenSentence = chunks.some((c) => c.spoken)
+    ? chunks.map(spokenOf).join(/^(zh|ja|th)/i.test(ctx.languageCode) ? '' : ' ')
+    : full.original
   const isAdded = (c: Chunk) => cardKeys.has(cardKey('phrase', cardFromChunk(c, full, ctx).front))
   const notAdded = complete ? chunks.filter((c) => c.meaning && !isAdded(c)) : []
   const current = selected !== null ? chunks[selected] : null
@@ -358,7 +365,7 @@ function SentenceCard({
               ＋ 区切りを全部追加
             </button>
           )}
-          <SpeakButton label="文を読み上げ" onSpeak={() => onSpeak(full.original)} text={full.original} />
+          <SpeakButton label="文を読み上げ" onSpeak={() => onSpeak(spokenSentence)} text={spokenSentence} />
         </div>
       </div>
 
@@ -378,7 +385,7 @@ function SentenceCard({
             display={display}
             onTap={() => {
               // タップした区切りを読み上げて、解説を開く（もう一度タップで閉じる）
-              onSpeak(c.text)
+              onSpeak(spokenOf(c))
               setSelected(selected === i ? null : i)
             }}
           />
@@ -388,19 +395,29 @@ function SentenceCard({
       {current && (
         <div className="mt-3 rounded-2xl bg-kg-soft p-4">
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <SpeakText text={current.text} lang={ctx.languageCode} rate={rate} className="text-2xl font-bold text-kg-ink" style={FOREIGN_FONT} />
-              {current.reading && <p className="mt-0.5 text-xs text-kg-muted">{current.reading}</p>}
+            <div className="min-w-0 pt-1">
+              <SpeakText text={spokenOf(current)} lang={ctx.languageCode} rate={rate} className="text-2xl font-bold leading-relaxed text-kg-ink" style={FOREIGN_FONT}>
+                <Ruby text={current.text} reading={current.reading} rtClassName="text-xs" />
+              </SpeakText>
             </div>
-            <SpeakButton label="区切りを読み上げ" onSpeak={() => onSpeak(current.text)} text={current.text} className="-mr-2 -mt-1" />
+            <SpeakButton label="区切りを読み上げ" onSpeak={() => onSpeak(spokenOf(current))} text={spokenOf(current)} className="-mr-2 -mt-1" />
           </div>
-          <p className="mt-2 text-base font-bold text-kg-ink">{current.meaning}</p>
-          {current.note && (
-            <p className="mt-2 text-sm leading-relaxed text-kg-sub">
-              <span className="mr-1.5 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-kg-purple">ポイント</span>
-              {current.note}
-            </p>
-          )}
+          <p className="mt-1 text-lg font-bold leading-snug text-kg-ink">{current.meaning}</p>
+          <dl className="mt-3 space-y-2">
+            {current.spoken && (
+              <InfoRow label="読み方">
+                <SpeakText text={current.spoken} lang={ctx.languageCode} rate={rate} className="font-bold text-kg-ink" style={FOREIGN_FONT} />
+                {current.reading && <span className="ml-1.5 text-kg-muted">{current.reading}</span>}
+              </InfoRow>
+            )}
+            {current.breakdown && (
+              <InfoRow label="成り立ち">
+                <span style={FOREIGN_FONT}>{current.breakdown}</span>
+              </InfoRow>
+            )}
+            {current.hanja && <InfoRow label="漢字">{current.hanja}</InfoRow>}
+            {current.note && <InfoRow label="解説">{current.note}</InfoRow>}
+          </dl>
           {complete && current.meaning && (
             <div className="mt-3">
               <AddButton added={isAdded(current)} onAdd={() => onAddCards([cardFromChunk(current, full, ctx)])} />
@@ -415,9 +432,15 @@ function SentenceCard({
             <button
               type="button"
               onClick={() => setRevealTranslation((v) => !v)}
-              className={`text-left text-[15px] leading-relaxed text-kg-muted ${display.hideMeaning && !revealTranslation ? 'select-none blur-[5px]' : ''}`}
+              className={`block text-left ${display.hideMeaning && !revealTranslation ? 'select-none blur-[5px]' : ''}`}
             >
-              {full.translation}
+              <span className="block text-[15px] leading-relaxed text-kg-muted">{full.translation}</span>
+              {full.literal && (
+                <span className="mt-1.5 flex items-start gap-2 text-xs leading-relaxed text-kg-faint">
+                  <span className="shrink-0 font-bold">直訳</span>
+                  <span>{full.literal}</span>
+                </span>
+              )}
             </button>
           ) : (
             <p className="text-sm text-kg-faint">訳を作成中…</p>
@@ -426,6 +449,11 @@ function SentenceCard({
       )}
     </article>
   )
+}
+
+/** 読み上げる文字（数字などは実際の読み方） */
+function spokenOf(c: Chunk): string {
+  return c.spoken?.trim() || c.text
 }
 
 /** 区切り1つ。読み上げ中はふちが光る */
@@ -442,21 +470,26 @@ function ChunkChip({
   display: DisplayOptions
   onTap: () => void
 }) {
-  const speaking = useIsSpeaking(chunk.text)
+  const speaking = useIsSpeaking(spokenOf(chunk))
+  const showReading = display.showReading && !!chunk.reading
   return (
     <button
       type="button"
       onClick={onTap}
       aria-pressed={active}
-      className={`relative flex min-w-[3rem] flex-col items-start rounded-2xl px-3.5 py-2.5 text-left transition ${
+      className={`relative flex min-w-[3rem] flex-col items-start rounded-2xl px-3.5 pb-2.5 text-left transition ${showReading ? 'pt-1.5' : 'pt-2.5'} ${
         active || speaking ? 'bg-kg-soft ring-2 ring-kg-purple' : 'bg-kg-bg hover:bg-[#eceef3]'
       }`}
     >
       {added && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-kg-good" aria-label="単語帳に追加済み" />}
       <span className="text-xl font-medium leading-tight text-kg-ink" style={FOREIGN_FONT}>
-        {chunk.text}
+        <Ruby text={chunk.text} reading={chunk.reading} show={showReading} />
       </span>
-      {display.showReading && chunk.reading && <span className="mt-0.5 text-[11px] leading-tight text-kg-muted">{chunk.reading}</span>}
+      {display.showReading && chunk.spoken && (
+        <span className="mt-1 rounded-md bg-white px-1.5 py-px text-[12px] font-medium leading-snug text-kg-blue" style={FOREIGN_FONT}>
+          {chunk.spoken}
+        </span>
+      )}
       <span className={`mt-1 text-[13px] font-medium leading-snug text-kg-purple ${display.hideMeaning && !active ? 'select-none blur-[5px]' : ''}`}>
         {chunk.meaning ?? '…'}
       </span>

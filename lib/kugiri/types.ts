@@ -3,8 +3,14 @@
 /** 文の中の「区切り」（意味のまとまり） */
 export interface Chunk {
   text: string
+  /** 数字・記号などの実際の読み方（その言語の文字）。書いてあるとおりに読むなら空 */
+  spoken?: string
   reading: string
   meaning: string
+  /** 語の成り立ち（例: 날씨（天気）＋가（〜が）） */
+  breakdown?: string
+  /** 漢字語のもとの漢字 */
+  hanja?: string
   note: string
 }
 
@@ -12,6 +18,8 @@ export interface Sentence {
   original: string
   chunks: Chunk[]
   translation: string
+  /** 区切りの順に沿った直訳 */
+  literal?: string
 }
 
 export interface VocabItem {
@@ -20,6 +28,10 @@ export interface VocabItem {
   reading: string
   meaning: string
   pos: string
+  /** 漢字語のもとの漢字 */
+  hanja?: string
+  /** 使い方・ニュアンスなど */
+  detail?: string
   example: string
   exampleTranslation: string
 }
@@ -79,6 +91,10 @@ export interface StudyCard {
   lapses: number
   /** 品詞（単語カードのとき） */
   pos?: string
+  /** 漢字語のもとの漢字 */
+  hanja?: string
+  /** 数字などの実際の読み方（読み上げにも使う） */
+  spoken?: string
   /** 本文に出てきた形（活用形など）。例文の中で目印をつけるのに使う */
   form?: string
   lastGrade?: 'again' | 'hard' | 'good'

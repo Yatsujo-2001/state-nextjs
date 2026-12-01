@@ -177,7 +177,7 @@ export default function StudyView({
 
   // 表に外国語が出たときの自動読み上げ
   useEffect(() => {
-    if (autoSpeak && current && direction === 'forward') speak(current.front, current.languageCode, speechRate)
+    if (autoSpeak && current && direction === 'forward') speak(current.spoken || current.front, current.languageCode, speechRate)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentId, session?.pos])
 
@@ -185,7 +185,7 @@ export default function StudyView({
   const flip = useCallback(() => {
     if (!session || session.picked) return
     setSession((s) => (s ? { ...s, revealed: !s.revealed } : s))
-    if (current && (direction === 'forward' || !session.revealed)) speak(current.front, current.languageCode, speechRate)
+    if (current && (direction === 'forward' || !session.revealed)) speak(current.spoken || current.front, current.languageCode, speechRate)
   }, [session, current, direction, speechRate])
 
   const grade = useCallback(
@@ -338,7 +338,7 @@ export default function StudyView({
                 aria-label="読み上げ"
                 onClick={(e) => {
                   e.stopPropagation()
-                  speak(current.front, current.languageCode, speechRate)
+                  speak(current.spoken || current.front, current.languageCode, speechRate)
                 }}
                 className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/20 text-white transition hover:bg-white/30"
               >
@@ -361,7 +361,10 @@ export default function StudyView({
             <div className="min-h-[3.5rem] text-center">
               {session.revealed ? (
                 direction === 'forward' ? (
-                  <p className="text-lg font-bold leading-snug">{current.back}</p>
+                  <>
+                    <p className="text-lg font-bold leading-snug">{current.back}</p>
+                    {current.hanja && <p className="mt-1 text-xs text-white/70">漢字 {current.hanja}</p>}
+                  </>
                 ) : (
                   <>
                     <p className="text-2xl font-semibold" style={FOREIGN_FONT}>
@@ -402,7 +405,7 @@ export default function StudyView({
                   </p>
                 )}
                 {session.revealed && current.exampleTranslation && <p className="mt-1.5 text-sm leading-relaxed text-kg-muted">{current.exampleTranslation}</p>}
-                {session.revealed && current.note && <p className="mt-2 text-sm leading-relaxed text-kg-muted">{current.note}</p>}
+                {session.revealed && current.note && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-kg-muted">{current.note}</p>}
               </div>
             )}
           </section>

@@ -11,7 +11,7 @@ import type {
 // 解析バックエンドに依存しない部分（プロンプト・出力形式・長文の分割・結果のまとめ）
 
 /** 1回の解析で送る最大文字数の既定値。長文はこれ以下の区間に分けて並列に解析する */
-export const DEFAULT_SEGMENT_CHARS = 600
+export const DEFAULT_SEGMENT_CHARS = 450
 const CONCURRENCY = 3
 
 const str = { type: 'string' } as const
@@ -28,7 +28,7 @@ export const SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['original', 'chunks', 'translation'],
+        required: ['original', 'chunks', 'translation', 'literal'],
         properties: {
           original: str,
           chunks: {
@@ -36,11 +36,12 @@ export const SCHEMA = {
             items: {
               type: 'object',
               additionalProperties: false,
-              required: ['text', 'reading', 'meaning', 'note'],
-              properties: { text: str, reading: str, meaning: str, note: str },
+              required: ['text', 'spoken', 'reading', 'meaning', 'breakdown', 'hanja', 'note'],
+              properties: { text: str, spoken: str, reading: str, meaning: str, breakdown: str, hanja: str, note: str },
             },
           },
           translation: str,
+          literal: str,
         },
       },
     },
@@ -49,13 +50,15 @@ export const SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['word', 'lemma', 'reading', 'meaning', 'pos', 'example', 'exampleTranslation'],
+        required: ['word', 'lemma', 'reading', 'meaning', 'pos', 'hanja', 'detail', 'example', 'exampleTranslation'],
         properties: {
           word: str,
           lemma: str,
           reading: str,
           meaning: str,
           pos: str,
+          hanja: str,
+          detail: str,
           example: str,
           exampleTranslation: str,
         },
@@ -79,7 +82,7 @@ export const SCHEMA = {
   },
 }
 
-export const SYSTEM_PROMPT = `あなたは日本語話者のための外国語チューターです。ユーザーが貼り付けた外国語のテキストを、学習者が「区切りごと」に理解し、暗記できるように分解して返します。説明はすべて日本語で書きます。
+export const SYSTEM_PROMPT = `あなたは日本語話者のための外国語チューターです。ユーザーが貼り付けた外国語のテキストを、学習者が「区切りごと」に理解し、暗記できるように、ていねいに分解して解説します。説明はすべて日本語で書きます。意味と解説は省略せず、初級者にもわかるように具体的に書いてください。
 
 各フィールドの書き方:
 
@@ -89,22 +92,28 @@ export const SYSTEM_PROMPT = `あなたは日本語話者のための外国語�
   - original: 原文の文をそのまま（改変・要約しない）
   - chunks: 文を意味のまとまり（文節・句）ごとに区切ったもの。学習者が一度に覚えられる長さ（おおむね1〜3語）にする。すべての chunk の text を順番につなげると original になるようにし、句読点は直前の chunk に含める
     - text: その区切りの原文
-    - reading: 読み方。韓国語は実際の発音（連音化・濃音化・鼻音化などを反映）をカタカナで。中国語は声調記号つきピンイン。それ以外の言語は空文字でよい（難しい語だけカタカナで発音のヒントを書いてもよい）
-    - meaning: その区切りの、文脈に合った日本語の意味（短く）
-    - note: 助詞・語尾・活用・慣用表現など、その区切りで押さえるべき点を1文で。特になければ空文字
+    - spoken: 数字・記号・略語・アルファベットなど、書いてある形と読み方が違うときに、実際の読み方をその言語の文字で書く（例: 9개 → 아홉 개、2024년 → 이천이십사 년、3시 30분 → 세 시 삼십 분、10% → 십 퍼센트、5월 → 오월）。書いてある形のとおりに読むなら空文字
+    - reading: 実際の発音。韓国語は、連音化・濃音化・鼻音化などを反映したカタカナで（数字は spoken の読みで）。中国語は声調記号つきピンイン。それ以外の言語は難しい語だけカタカナで、なければ空文字
+    - meaning: その区切りの、文脈に合った自然な日本語の意味
+    - breakdown: 語の成り立ち。単語と助詞・語尾・活用に分けて「날씨（天気）＋가（〜が）」「보다（見る）＋-는데（〜けど）」のように。分ける必要がなければ空文字
+    - hanja: 漢字語なら、もとの漢字（例: 도시 → 都市、주요 → 主要、공부 → 工夫）。漢字語でなければ空文字
+    - note: 解説。助詞・語尾・活用の働き、ニュアンス、似た表現との違い、数字の読み方（漢数詞か固有数詞か、なぜそうなるか）などを1〜3文で具体的に。特になければ空文字
   - translation: 文全体の自然な日本語訳
-- vocabulary: 学習者が覚える価値のある語。助詞、固有名詞、ごく初歩的な語は除き、同じ語は1回だけ
+  - literal: 区切りの順に沿った直訳。語順と文の組み立てがわかるように「／」で区切る
+- vocabulary: 学習者が覚える価値のある語（数詞・助数詞も含める）。助詞と固有名詞は除き、同じ語は1回だけ
   - word: テキストに出てきた形
   - lemma: 辞書形（韓国語の用言は「-다」の形、英語の動詞は原形）
-  - reading: lemma の読み（reading と同じルール）
+  - reading: lemma の発音（reading と同じルール）
   - meaning: 主な日本語訳を1〜3個、「、」区切りで
-  - pos: 品詞を日本語で（名詞、動詞、形容詞、副詞 など）
+  - pos: 品詞を日本語で（名詞、動詞、形容詞、副詞、数詞、助数詞 など）
+  - hanja: 漢字語なら、もとの漢字。なければ空文字
+  - detail: 使い方・ニュアンス・よく一緒に使う語・活用の例などを1〜2文で具体的に
   - example: その語を含む、テキスト中の文
   - exampleTranslation: example の日本語訳
-- grammar: テキストに出てくる、覚える価値のある文法・表現パターン。同じものは1回だけ
-  - pattern: 形（例: -는데, -(으)ㄹ 수 있다, be going to）
+- grammar: テキストに出てくる、覚える価値のある文法・表現パターン（数字の読み方のルールや助数詞の使い方も含める）。同じものは1回だけ
+  - pattern: 形（例: -는데, -(으)ㄹ 수 있다, 固有数詞＋개）
   - meaning: 日本語での意味（例: 〜けど、〜のに）
-  - explanation: 使い方を1〜2文で
+  - explanation: 使い方と接続のしかたを2〜3文で具体的に
   - example: その表現を含む、テキスト中の文
   - exampleTranslation: example の日本語訳`
 

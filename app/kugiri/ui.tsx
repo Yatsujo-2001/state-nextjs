@@ -289,3 +289,39 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
     </div>
   )
 }
+
+/**
+ * 文字の上に読みを小さく載せる（ルビ）。読みがない・非表示のときは文字だけ。
+ * 読みが文字より長くても、文字の幅を無理に広げないように rt をはみ出させる。
+ */
+export function Ruby({
+  text,
+  reading,
+  show = true,
+  rtClassName = '',
+}: {
+  text: ReactNode
+  reading?: string
+  show?: boolean
+  rtClassName?: string
+}) {
+  if (!show || !reading) return <>{text}</>
+  return (
+    <ruby className="[ruby-align:center] [ruby-position:over]">
+      {text}
+      <rp>（</rp>
+      <rt className={`select-none pb-0.5 text-[11px] font-normal not-italic leading-none tracking-normal text-kg-muted ${rtClassName}`}>{reading}</rt>
+      <rp>）</rp>
+    </ruby>
+  )
+}
+
+/** 解説の1行（左に小さな見出し） */
+export function InfoRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-2.5">
+      <dt className="mt-[3px] w-[4.25rem] shrink-0 rounded-full bg-white py-0.5 text-center text-[10px] font-bold text-kg-purple">{label}</dt>
+      <dd className="min-w-0 flex-1 text-sm leading-relaxed text-kg-sub">{children}</dd>
+    </div>
+  )
+}
