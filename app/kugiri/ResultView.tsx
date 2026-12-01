@@ -22,6 +22,7 @@ import {
   SpeakText,
   Toggle,
 } from './ui'
+import NumberTable from './NumberTable'
 import { WordCard } from './VocabPreview'
 
 export type ResultBlock =
@@ -400,12 +401,13 @@ function SentenceCard({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 pt-1">
               <SpeakText text={spokenOf(current)} lang={ctx.languageCode} rate={rate} className="text-2xl font-bold leading-relaxed text-kg-ink" style={FOREIGN_FONT}>
-                <Ruby text={current.text} reading={current.reading} rtClassName="text-xs text-kg-muted" />
+                <Ruby text={current.text} reading={current.reading} rtClassName="text-xs text-kg-muted" align="start" />
               </SpeakText>
             </div>
             <SpeakButton label="区切りを読み上げ" onSpeak={() => onSpeak(spokenOf(current))} text={spokenOf(current)} className="-mr-2 -mt-1" />
           </div>
           <p className="mt-1 text-lg font-bold leading-snug text-kg-ink">{current.meaning}</p>
+          <NumberTable text={current.text} spoken={current.spoken} />
           <dl className="mt-3 space-y-2">
             {current.spoken && (
               <InfoRow label="読み方">
@@ -492,7 +494,7 @@ function ChunkChip({
     >
       {added && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-kg-good" aria-label="単語帳に追加済み" />}
       <span className="text-xl font-medium leading-tight text-kg-ink" style={FOREIGN_FONT}>
-        <Ruby text={chunk.text} reading={chunk.reading} show={showReading} />
+        <Ruby text={chunk.text} reading={chunk.reading} show={showReading} align="start" />
       </span>
       {display.showReading && chunk.spoken && (
         <span className="mt-1 rounded-md bg-white px-1.5 py-px text-[12px] font-medium leading-snug text-kg-blue" style={FOREIGN_FONT}>

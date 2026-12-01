@@ -300,15 +300,18 @@ export function Ruby({
   reading,
   show = true,
   rtClassName = 'text-[11px] text-kg-muted',
+  align = 'center',
 }: {
   text: ReactNode
   reading?: string
   show?: boolean
   rtClassName?: string
+  /** 左寄せの見出しなどでは start（読みが長くても文字が右にずれない） */
+  align?: 'center' | 'start'
 }) {
   if (!show || !reading) return <>{text}</>
   return (
-    <ruby className="[ruby-align:center] [ruby-position:over]">
+    <ruby className={`${align === 'start' ? '[ruby-align:start]' : '[ruby-align:center]'} [ruby-position:over]`}>
       {text}
       <rp>（</rp>
       <rt className={`select-none pb-0.5 font-normal not-italic leading-none tracking-normal ${rtClassName}`}>{reading}</rt>

@@ -203,20 +203,35 @@ function vowelKana(rowName: string, vo: string, initial: boolean): string {
   return ROWS[rowName][key]
 }
 
-/** ハングルだけの1語（空白・記号を含まない）をカタカナにする */
-export function hangulWordToKana(word: string, opts: { medial?: boolean } = {}): string {
-  if (word === '의') return 'エ'
+/** 前の語の最後のパッチム（代表音）。パッチムがなければ '' */
+function finalOf(text: string): string {
+  const last = decompose(text.slice(-1))
+  if (!last) return ''
+  const f = SIMPLE[last.fi] ?? last.fi
+  return NEUTRAL[f] ?? f
+}
+
+/**
+ * ハングルだけの1語（空白・記号を含まない）をカタカナにする。
+ * medial: 語の途中から始まる（語尾など）。after: すぐ前に続けて読む語（数字の「천」＋「구백」など）。
+ */
+export function hangulWordToKana(word: string, opts: { medial?: boolean; after?: string } = {}): string {
+  if (word === '의' && !opts.after) return 'エ'
   const syl = [...word].map(decompose)
   if (syl.some((x) => !x)) return ''
   const s = syl as Syllable[]
+  const medial = !!opts.medial || !!opts.after
+  const before = opts.after ? finalOf(opts.after) : ''
+  // 前の語がㄱ・ㄷ・ㅂで終わるなら濃音になる（삼백＋개 → 삼백깨）
+  if (OBSTRUENT.has(before) && TENSE[s[0].on]) s[0].on = TENSE[s[0].on]
   applyRules(s)
   let out = ''
   s.forEach((x, i) => {
-    const initial = i === 0 && !opts.medial
-    const prev = i > 0 ? s[i - 1].fi : opts.medial ? '' : null
+    const initial = i === 0 && !medial
+    const prev = i > 0 ? s[i - 1].fi : medial ? before : null
     const [ini, med, tense] = ROW_OF[x.on]
     const rowName = initial ? ini : med
-    if (tense && i > 0 && (prev === '' || prev === null || !OBSTRUENT.has(prev))) out += 'ッ'
+    if (tense && (i > 0 || !!opts.after) && (prev === '' || prev === null || !OBSTRUENT.has(prev))) out += 'ッ'
     out += vowelKana(rowName, x.vo, initial)
     const next = s[i + 1]
     switch (x.fi) {
