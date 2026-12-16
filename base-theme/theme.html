@@ -1,0 +1,1155 @@
+{block:NotLoadItemsPage}
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+	<meta charset="utf-8">
+	<meta name="copyright" content="BASE" />
+	<title>{PageTitle}</title>
+	{FaviconTag}
+	{JQueryTag}
+	{CanonicalTag}
+
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="BASE-Theme-Name" content="Grid">
+	<meta name="BASE-Theme-Version" content="1">
+
+	<script type="text/javascript" src="{BASEURL}/js/change_status.js?{UpdateTime}"></script>
+	<link rel="stylesheet" href="/css/shopTemplate/common.css?{UpdateTime}">
+
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Archivo:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+
+	{block:Hidden}
+	<!-- ===== テーマ設定（BASE管理画面の「デザイン」に表示されます） ===== -->
+
+	<!-- 文字・色 -->
+	<meta name="select:FontFamily" content="f-inter" title="Inter Tight" label="[フォント]英字">
+	<meta name="select:FontFamily" content="f-archivo" title="Archivo" label="[フォント]英字">
+	<meta name="select:FontFamily" content="f-helvetica" title="Helvetica / Arial（端末のフォント）" label="[フォント]英字">
+	<meta name="color:Background" content="#ffffff" label="背景カラー">
+	<meta name="color:Text" content="#111111" label="テキストカラー">
+	<meta name="color:SubText" content="#8a8a8a" label="サブテキストカラー（価格・日付など）">
+	<meta name="color:TileBg" content="#efefef" label="商品タイルの背景カラー">
+
+	<!-- トップ -->
+	<meta name="if:ShowHero" content="1" label="[トップ]大きなショップ名を表示">
+	<meta name="text:HeroText" content="" label="[トップ]大きく表示する文字（空欄ならショップ名）">
+	<meta name="text:IntroText" content="" label="[トップ]最上部の紹介文（空欄なら非表示）">
+	<meta name="if:ShowNews" content="1" label="[トップ]ニュース一覧を表示（ブログApp）">
+	<meta name="text:NewsTitle" content="News" label="[トップ]ニュース見出し">
+
+	<!-- 商品一覧 -->
+	<meta name="select:GridColumns" content="cols4" title="4列" label="[商品一覧]PCの列数">
+	<meta name="select:GridColumns" content="cols3" title="3列" label="[商品一覧]PCの列数">
+	<meta name="select:TileRatio" content="ratio-square" title="正方形" label="[商品一覧]タイルの比率">
+	<meta name="select:TileRatio" content="ratio-portrait" title="縦長 4:5" label="[商品一覧]タイルの比率">
+	<meta name="select:ImageFit" content="img-cover" title="タイルいっぱいに表示（背景つきの写真向け）" label="[商品一覧]画像の表示">
+	<meta name="select:ImageFit" content="img-contain" title="余白をとって全体を表示（切り抜き写真向け）" label="[商品一覧]画像の表示">
+	<meta name="select:ImageBlend" content="blend-multiply" title="白背景をタイル色になじませる" label="[商品一覧]画像の白背景">
+	<meta name="select:ImageBlend" content="blend-normal" title="そのまま" label="[商品一覧]画像の白背景">
+	<meta name="if:ShowPrice" content="1" label="[商品一覧]価格を表示">
+	<meta name="text:MoreLabel" content="More" label="[商品一覧]もっと見るボタン名">
+
+	<!-- ナビゲーション -->
+	<meta name="text:SmallLogoText" content="" label="[ヘッダー]左上のロゴ文字（空欄ならBASEのロゴ設定）">
+	<meta name="text:NavProducts" content="Products:" label="[ヘッダー]商品カテゴリの見出し">
+	<meta name="if:ShowAllLink" content="1" label="[ヘッダー]「すべての商品」リンクを先頭に表示">
+	<meta name="text:NavAll" content="All" label="[ヘッダー]すべての商品のリンク名">
+	<meta name="text:NavNews" content="News" label="[ヘッダー]ブログのリンク名">
+	<meta name="text:NavAbout" content="About" label="[ヘッダー]Aboutのリンク名">
+	<meta name="text:NavContact" content="Contact" label="[ヘッダー]お問い合わせのリンク名">
+	<meta name="text:ExLink1Name" content="" label="[ヘッダー]外部リンク1の名前">
+	<meta name="text:ExLink1URL" content="" label="[ヘッダー]外部リンク1のURL">
+	<meta name="text:ExLink2Name" content="" label="[ヘッダー]外部リンク2の名前">
+	<meta name="text:ExLink2URL" content="" label="[ヘッダー]外部リンク2のURL">
+
+	<!-- About -->
+	<meta name="text:AboutTitle" content="About" label="[About]ページ見出し">
+	<meta name="image:AboutImage" content="" label="[About]画像（空欄なら非表示）">
+	<meta name="text:AboutSubTitle1" content="Concept" label="[About]ショップ紹介文の見出し">
+	<meta name="text:AboutSubTitle2" content="" label="[About]追加セクションの見出し（空欄なら非表示）">
+	<meta name="text:AboutText2" content="" label="[About]追加セクションの本文">
+	<meta name="text:FaqTitle" content="FAQ" label="[About]FAQの見出し">
+	<meta name="text:FaqQ1" content="" label="[About]Q1（空欄なら非表示）">
+	<meta name="text:FaqA1" content="" label="[About]A1">
+	<meta name="text:FaqQ2" content="" label="[About]Q2">
+	<meta name="text:FaqA2" content="" label="[About]A2">
+	<meta name="text:FaqQ3" content="" label="[About]Q3">
+	<meta name="text:FaqA3" content="" label="[About]A3">
+	<meta name="text:FaqQ4" content="" label="[About]Q4">
+	<meta name="text:FaqA4" content="" label="[About]A4">
+	<meta name="text:FaqQ5" content="" label="[About]Q5">
+	<meta name="text:FaqA5" content="" label="[About]A5">
+
+	<!-- フッター -->
+	<meta name="if:FooterWordmark" content="1" label="[フッター]大きなショップ名を表示">
+	<meta name="text:MailMagTitle" content="Newsletter" label="[メルマガApp]見出し">
+	<meta name="text:MailMagDesc" content="新商品や展示のお知らせをお届けします。" label="[メルマガApp]説明文">
+
+	<meta name="image:OgImage" content="" label="[上級者向け]独自OGP画像 ※商品ページを除く">
+	{/block:Hidden}
+
+	{block:IndexPage}
+	{HeadLinkNextPrevTag}
+	{/block:IndexPage}
+
+	{block:ItemPage}
+	{MetaItemInfoTag}
+	<link rel="stylesheet" href="{BASEURL}/css/bootstrap.min.css">
+	<link rel="stylesheet" href="{BASEURL}/css/bootstrap-select.min.css">
+	{/block:ItemPage}
+
+	{block:NotItemPage}
+	{MetaShopInfoTag}
+	<meta class="originalOgImg" property="og:image" content="{image:OgImage}" />
+	<meta class="originalOgImg" name="twitter:image" content="{image:OgImage}" />
+	<script type="text/javascript">
+		// 独自OGPが未設定（空画像）のときは、BASE標準のOGPを使う
+		$(function () {
+			var ogp = $('.originalOgImg').attr('content') || '';
+			if (ogp === '' || ogp.indexOf('/img/1px.png') !== -1) {
+				$('.originalOgImg').remove();
+			}
+		});
+	</script>
+	{/block:NotItemPage}
+
+	{block:AppsSearch}
+	<link rel="stylesheet" type="text/css" href="{BASEURL}/search/css/shopTemplate/search.css?{UpdateTime}">
+	{/block:AppsSearch}
+
+	{block:AppsItemLabel}
+	<link rel="stylesheet" type="text/css" href="{BASEURL}/item_label/css/ShopTemplate/style.css?{UpdateTime}">
+	<script type="text/javascript" src="{BASEURL}/item_label/js/ShopTemplate/labelpostion.js?{UpdateTime}"></script>
+	{/block:AppsItemLabel}
+
+	{BackgroundTag}
+
+	<style type="text/css">
+		:root {
+			--bg: {color:Background};
+			--fg: {color:Text};
+			--sub: {color:SubText};
+			--tile: {color:TileBg};
+			--gap: 6px;
+			--pad: 10px;
+			--ratio: 1 / 1;
+			--font: "Inter Tight", "Noto Sans JP", "Helvetica Neue", Arial, sans-serif;
+		}
+		body.f-archivo { --font: "Archivo", "Noto Sans JP", "Helvetica Neue", Arial, sans-serif; }
+		body.f-helvetica { --font: "Helvetica Neue", Helvetica, Arial, "Noto Sans JP", sans-serif; }
+		body.ratio-portrait { --ratio: 4 / 5; }
+
+		/* ---------- base ---------- */
+		*, *::before, *::after { box-sizing: border-box; }
+		html { -webkit-text-size-adjust: 100%; }
+		body {
+			margin: 0;
+			background-color: var(--bg);
+			color: var(--fg);
+			font-family: var(--font);
+			font-size: 12px;
+			line-height: 1.35;
+			-webkit-font-smoothing: antialiased;
+			-moz-osx-font-smoothing: grayscale;
+		}
+		a, a:visited { color: inherit; text-decoration: none; }
+		a:hover, a:focus { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+		img { max-width: 100%; height: auto; display: block; }
+		h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+		ul, ol { list-style: none; }
+		h1, h2, h3, h4 { font-weight: 500; font-size: inherit; line-height: inherit; font-family: inherit; }
+		button, input, select, textarea { font: inherit; color: inherit; }
+		.sub { color: var(--sub); }
+		.visuallyHidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+		/* ---------- giant wordmark ---------- */
+		.hero { padding: var(--gap) var(--gap) 0; }
+		.hero__intro {
+			font-size: 10px;
+			font-weight: 600;
+			line-height: 1.3;
+			margin-bottom: 4px;
+		}
+		.wordmark {
+			display: block;
+			font-weight: 500;
+			line-height: .8;
+			letter-spacing: -.055em;
+			white-space: nowrap;
+			overflow: hidden;
+			padding-bottom: .02em;
+		}
+		.wordmark a:hover { text-decoration: none; }
+		.js-fit { display: inline-block; font-size: 20vw; }
+
+		/* ---------- header ---------- */
+		.siteHeader {
+			position: sticky;
+			top: 0;
+			z-index: 50;
+			background-color: var(--bg);
+			display: grid;
+			grid-template-columns: minmax(120px, 1fr) 2fr 1fr 1fr 1fr auto;
+			gap: 0 18px;
+			align-items: start;
+			padding: 10px var(--gap) 18px;
+		}
+		.siteHeader__logo { font-size: 24px; font-weight: 500; letter-spacing: -.04em; line-height: 1; }
+		.siteHeader__logo img { max-height: 28px; width: auto; }
+		.siteHeader__logo .logoText { color: inherit !important; }
+		.siteNav { display: contents; }
+		.navCol li { display: block; }
+		.navLabel { margin-right: .35em; }
+
+		/* カテゴリ（{AppsItemCategoryCategoriesTag} の出力を横並びにする） */
+		.catNav, .catNav ul, .catNav li { display: inline; }
+		.catNav li { margin-right: .45em; }
+		.catNav .appsItemCategoryTag_lowerLink { color: var(--sub); }
+		.is-current {
+			box-shadow: inset 0 0 0 1px currentColor;
+			padding: 0 .2em;
+			margin-left: -.2em;
+		}
+
+		.itemSearch { display: flex; align-items: center; gap: 4px; }
+		.itemSearch__field {
+			width: 100%;
+			max-width: 140px;
+			border: 0;
+			border-bottom: 1px solid transparent;
+			background: transparent;
+			padding: 0;
+			outline: none;
+		}
+		.itemSearch__field::placeholder { color: var(--fg); opacity: 1; }
+		.itemSearch__field:focus { border-bottom-color: currentColor; }
+		.itemSearch__field:focus::placeholder { color: var(--sub); }
+		.itemSearch__btn { display: none; }
+		.siteHeader .itemSearch__field { height: auto; font-size: inherit; line-height: inherit; border-top: 0; border-left: 0; border-right: 0; border-radius: 0; box-shadow: none; }
+
+		.headerRight { display: flex; align-items: center; gap: 6px; justify-self: end; }
+		.circle {
+			display: inline-grid;
+			place-items: center;
+			width: 24px;
+			height: 24px;
+			border: 1px solid currentColor;
+			border-radius: 50%;
+			font-size: 8px;
+			font-weight: 600;
+			letter-spacing: .02em;
+		}
+		.circle:hover { background: var(--fg); color: var(--bg); text-decoration: none; }
+
+		/* カート（{BASEMenuTag}）：アイコンを文字にする */
+		.cartLink #baseMenu ul { display: flex; margin: 0; padding: 0; }
+		.cartLink #baseMenu li { float: none; margin: 0; padding: 0; list-style: none; }
+		.cartLink #baseMenu li.base { display: none; }
+		.cartLink #baseMenu li.cart a {
+			position: relative;
+			display: inline-grid;
+			place-items: center;
+			height: 24px;
+			padding: 0 10px;
+			border: 1px solid currentColor;
+			border-radius: 12px;
+			font-size: 10px;
+			font-weight: 600;
+		}
+		.cartLink #baseMenu li.cart a::before { content: "Cart"; }
+		.cartLink #baseMenu li.cart img { display: none; }
+		.cartLink #baseMenu .cart-badge {
+			position: absolute;
+			top: -6px;
+			right: -6px;
+			min-width: 16px;
+			height: 16px;
+			border-radius: 8px;
+			background: var(--fg);
+			color: var(--bg);
+			font-size: 9px;
+			line-height: 16px;
+			text-align: center;
+			padding: 0 3px;
+		}
+		.cartLink #baseMenu .cart-qty { position: static; background: none; color: inherit; font-size: inherit; width: auto; height: auto; line-height: inherit; }
+
+		.menuToggle { display: none; }
+		.navCol--icons { display: none; }
+
+		/* ---------- page head (カテゴリ・検索など) ---------- */
+		.pageHead { padding: 18px var(--gap) 14px; }
+		.pageHead .breadcrumb, .pageHead .bread { color: var(--sub); margin-bottom: 6px; }
+		.pageHead .breadcrumb a { color: var(--sub); }
+		.pageTitle {
+			font-size: clamp(44px, 9vw, 160px);
+			font-weight: 500;
+			letter-spacing: -.05em;
+			line-height: .85;
+		}
+		.childCats { margin-top: 12px; }
+		.childCats li { display: inline; margin-right: .6em; }
+
+		/* ---------- product grid ---------- */
+		.grid {
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: var(--gap);
+			padding: 0 var(--gap);
+		}
+		.cols3 .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+		.tile { position: relative; background: var(--tile); aspect-ratio: var(--ratio); overflow: hidden; }
+		.tile__link { position: absolute; inset: 0; display: block; }
+		.tile__link:hover { text-decoration: none; }
+		.tile__meta {
+			position: absolute;
+			z-index: 2;
+			top: 7px;
+			left: var(--pad);
+			right: var(--pad);
+			display: flex;
+			justify-content: space-between;
+			gap: 10px;
+			font-size: 11px;
+		}
+		.tile__title { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+		.tile__price { color: var(--sub); white-space: nowrap; text-align: right; }
+		.tile__price .sale { color: var(--fg); }
+		.tile__price .discount { display: none; }
+		.tile__img { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 15% 12% 10%; }
+		.tile__img img { width: 100%; height: 100%; object-fit: contain; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+		.blend-multiply .tile__img img { mix-blend-mode: multiply; }
+		.img-cover .tile__img { padding: 0; }
+		.img-cover .tile__img img { object-fit: cover; }
+		.img-cover .tile__price { color: var(--fg); }
+		.tile:hover .tile__img img { transform: scale(1.035); }
+		.tile__status {
+			position: absolute;
+			z-index: 2;
+			left: var(--pad);
+			bottom: 7px;
+			display: flex;
+			gap: 6px;
+			font-size: 10px;
+			letter-spacing: .04em;
+			text-transform: uppercase;
+		}
+		.tile__status p { margin: 0; }
+		.tile.is-soldout .tile__img img { opacity: .4; }
+
+		.more { text-align: center; padding: 36px 0 8px; }
+		.more__btn {
+			border: 1px solid currentColor;
+			border-radius: 999px;
+			background: transparent;
+			padding: 6px 22px;
+			cursor: pointer;
+			font-size: 11px;
+		}
+		.more__btn:hover { background: var(--fg); color: var(--bg); }
+		.more__btn[disabled] { opacity: .4; cursor: default; }
+		.empty, .notPublic { text-align: center; padding: 120px var(--gap); }
+
+		/* ---------- section head ---------- */
+		.sectionHead {
+			display: flex;
+			justify-content: space-between;
+			align-items: baseline;
+			padding: 56px var(--gap) 10px;
+			font-size: 12px;
+		}
+		.sectionHead h2 { font-weight: 500; }
+
+		/* ---------- news ---------- */
+		.news__list { padding: 0 var(--gap); }
+		.news__list li { border-top: 1px solid var(--fg); }
+		.news__list li:last-child { border-bottom: 1px solid var(--fg); }
+		.news__list a {
+			display: grid;
+			grid-template-columns: 1fr 3fr;
+			gap: 18px;
+			padding: 8px 0 10px;
+		}
+		.news__list .date { color: var(--sub); }
+
+		/* ---------- item page ---------- */
+		.product {
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: var(--gap);
+			padding: 0 var(--gap);
+		}
+		.product__gallery {
+			grid-column: 1 / span 2;
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: var(--gap);
+		}
+		.product__img { background: var(--tile); aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; }
+		.product__img:first-child { grid-column: 1 / -1; }
+		.product__img img { width: 100%; height: 100%; object-fit: contain; }
+		.blend-multiply .product__img img { mix-blend-mode: multiply; }
+		.product__info { grid-column: 3 / span 2; }
+		.product__sticky { position: sticky; top: 76px; padding: 4px 0 40px 12px; max-width: 520px; }
+		.product__back { color: var(--sub); margin-bottom: 18px; display: inline-block; }
+		.product__title {
+			font-size: clamp(28px, 3.4vw, 56px);
+			letter-spacing: -.045em;
+			line-height: .95;
+			font-weight: 500;
+			margin-bottom: 14px;
+		}
+		.product__price { font-size: 15px; margin-bottom: 18px; }
+		.product__price h3 { font-size: inherit; display: flex; gap: 10px; align-items: baseline; }
+		.product__price .proper { text-decoration: line-through; color: var(--sub); }
+		.product__price .discount { font-size: 11px; }
+		.itemSaleStatus { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; margin-top: 4px; }
+		.itemSaleStatus p { margin: 0; }
+
+		.product #itemSelect { margin-bottom: 12px; }
+		.product #itemSelect label { display: block; font-size: 11px; color: var(--sub); margin: 10px 0 4px; font-weight: 400; }
+		.product #itemSelect select {
+			width: 100%;
+			height: 40px;
+			border: 1px solid var(--fg);
+			border-radius: 0;
+			background: var(--bg);
+			padding: 0 10px;
+		}
+		.product .purchaseButton__btn {
+			display: block;
+			width: 100%;
+			height: 48px;
+			border: 1px solid var(--fg) !important;
+			border-radius: 0 !important;
+			background: var(--fg) !important;
+			color: var(--bg) !important;
+			font-size: 13px;
+			font-weight: 500;
+			letter-spacing: .02em;
+			cursor: pointer;
+		}
+		.product .purchaseButton__btn:hover { background: var(--bg) !important; color: var(--fg) !important; }
+		.product .easyOverseasSales__label, .product .easyOverseasSalesArea { font-size: 11px; color: var(--sub); display: block; margin: 6px 0; }
+
+		.product__desc {
+			margin-top: 28px;
+			padding-top: 14px;
+			border-top: 1px solid var(--fg);
+			font-size: 13px;
+			line-height: 1.9;
+			overflow-wrap: anywhere;
+		}
+		.product__meta { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 14px; color: var(--sub); font-size: 11px; }
+		.product #itemAttention { font-size: 11px; color: var(--sub); margin-top: 10px; }
+		.product #postageOpen { color: var(--sub); text-decoration: underline; }
+
+		/* ---------- about / text pages ---------- */
+		.textPage { padding: 0 var(--gap) 40px; }
+		.textRow {
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: var(--gap);
+			padding: 14px 0 32px;
+			border-top: 1px solid var(--fg);
+		}
+		.textRow__label { grid-column: 1 / span 1; }
+		.textRow__body { grid-column: 2 / span 2; font-size: 14px; line-height: 2; overflow-wrap: anywhere; }
+		.aboutImage { background: var(--tile); margin-bottom: 18px; }
+		.aboutImage img { width: 100%; max-height: 80vh; object-fit: cover; }
+		.faq dt { font-weight: 500; }
+		.faq dd { color: var(--sub); margin: 2px 0 16px; }
+
+		.contentBody {
+			max-width: 820px;
+			margin-left: 25%;
+			font-size: 13px;
+			line-height: 1.9;
+			padding-bottom: 40px;
+		}
+		.contentBody table { width: 100%; border-collapse: collapse; }
+		.contentBody th, .contentBody td { text-align: left; vertical-align: top; padding: 10px 10px 10px 0; border-top: 1px solid var(--fg); font-weight: 400; }
+		.contentBody input[type=text], .contentBody input[type=email], .contentBody input[type=tel], .contentBody textarea, .contentBody select {
+			width: 100%;
+			border: 0;
+			border-bottom: 1px solid var(--fg);
+			border-radius: 0;
+			background: transparent;
+			padding: 8px 0;
+		}
+		.contentBody input[type=submit], .contentBody button[type=submit] {
+			border: 1px solid var(--fg);
+			background: var(--fg);
+			color: var(--bg);
+			padding: 10px 36px;
+			border-radius: 0;
+			cursor: pointer;
+		}
+
+		/* ブログ（{BlogContentsTag}） */
+		.blogBody .blog_inner { padding: 14px 0 36px; border-top: 1px solid var(--fg); }
+		.blogBody .blog_title, .blogBody .blog_title h2 { font-size: 22px; letter-spacing: -.02em; line-height: 1.25; font-weight: 500; }
+		.blogBody .blog_publish, .blogBody .blog_publish p { color: var(--sub); font-size: 11px; margin: 6px 0 14px; }
+		.blogBody .blog_head_image { background: var(--tile); margin-bottom: 14px; }
+		.blogBody .blog_body img { margin: 12px 0; }
+		.blogBody .paginate-wrp { padding: 20px 0; text-align: center; }
+
+		/* ---------- footer ---------- */
+		.mailMag { padding: 56px var(--gap) 0; }
+		.mailMag__inner { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); border-top: 1px solid var(--fg); padding-top: 10px; }
+		.mailMag__text { grid-column: 1 / span 2; }
+		.mailMag__text p { color: var(--sub); margin-top: 4px; }
+		.mailMag__form { grid-column: 3 / span 2; }
+		.mailMag__form input[type=text], .mailMag__form input[type=email] { border: 0; border-bottom: 1px solid var(--fg); background: transparent; padding: 6px 0; width: 70%; border-radius: 0; }
+		.mailMag__form button, .mailMag__form input[type=submit] { border: 1px solid var(--fg); background: var(--fg); color: var(--bg); padding: 6px 16px; border-radius: 0; }
+
+		.siteFooter { padding: 56px var(--gap) var(--gap); }
+		.footer__grid {
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 18px var(--gap);
+			border-top: 1px solid var(--fg);
+			padding-top: 10px;
+		}
+		.footer__grid .navLabel { display: block; color: var(--sub); margin-bottom: 4px; }
+		.footer__wordmark { margin-top: 48px; }
+		.footer__bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; color: var(--sub); font-size: 10px; }
+		.poweredBy #baseMenu ul { display: flex; margin: 0; padding: 0; }
+		.poweredBy #baseMenu li { float: none; list-style: none; margin: 0; }
+		.poweredBy #baseMenu li.cart { display: none; }
+		.poweredBy #baseMenu li.base img { height: 16px; width: auto; }
+
+		.informationBanner { position: relative; z-index: 60; }
+
+		/* ---------- responsive ---------- */
+		@media (max-width: 1100px) {
+			.grid, .cols3 .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+			.siteHeader { grid-template-columns: minmax(110px, 1fr) 2fr 1fr 1fr auto; }
+			.navCol--search { display: none; }
+		}
+		@media (max-width: 860px) {
+			body { font-size: 13px; }
+			.siteHeader { grid-template-columns: 1fr auto auto; gap: 0 8px; padding: 10px var(--gap); align-items: center; }
+			.siteHeader__logo { font-size: 22px; }
+			.headerRight { order: 2; }
+			.headerRight .circle { display: none; }
+			.menuToggle {
+				order: 3;
+				display: inline-grid;
+				place-items: center;
+				height: 24px;
+				padding: 0 10px;
+				border: 1px solid currentColor;
+				border-radius: 12px;
+				background: transparent;
+				font-size: 10px;
+				font-weight: 600;
+				cursor: pointer;
+			}
+			.siteNav {
+				display: none;
+				order: 4;
+				grid-column: 1 / -1;
+				padding: 18px 0 10px;
+				font-size: 20px;
+				line-height: 1.3;
+				letter-spacing: -.02em;
+			}
+			.siteHeader.is-open .siteNav { display: grid; gap: 18px; }
+			.siteHeader.is-open { position: fixed; inset: 0; height: 100vh; height: 100dvh; overflow-y: auto; align-content: start; }
+			.navCol--search { display: block; }
+			.navLabel { display: block; font-size: 11px; color: var(--sub); letter-spacing: 0; margin-bottom: 4px; }
+			.catNav, .catNav ul, .catNav li { display: block; }
+			.catNav .appsItemCategoryTag_lowerchild { padding-left: 1em; }
+			.itemSearch__field { max-width: none; border-bottom: 1px solid currentColor; padding: 4px 0; }
+			.navCol--icons { display: flex; gap: 6px; }
+			.navCol--icons .circle { width: 34px; height: 34px; font-size: 10px; }
+
+			.grid, .cols3 .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+			.tile__meta { flex-direction: column; gap: 0; font-size: 10px; top: 6px; }
+			.tile__price { text-align: left; }
+			.img-contain .tile__img { padding: 28% 10% 8%; }
+
+			.product { grid-template-columns: 1fr; padding: 0; }
+			.product__gallery {
+				grid-column: auto;
+				display: flex;
+				overflow-x: auto;
+				scroll-snap-type: x mandatory;
+				gap: var(--gap);
+				padding: 0 var(--gap);
+				scrollbar-width: none;
+			}
+			.product__gallery::-webkit-scrollbar { display: none; }
+			.product__img { flex: 0 0 88%; scroll-snap-align: center; }
+			.product__img:only-child { flex-basis: 100%; }
+			.product__info { grid-column: auto; padding: 0 var(--gap); }
+			.product__sticky { position: static; padding: 18px 0 20px; }
+
+			.textRow { grid-template-columns: 1fr; gap: 8px; }
+			.textRow__label, .textRow__body { grid-column: auto; }
+			.contentBody { margin-left: 0; }
+			.mailMag__inner, .footer__grid { grid-template-columns: 1fr 1fr; }
+			.mailMag__text, .mailMag__form { grid-column: 1 / -1; }
+			.news__list a { grid-template-columns: 1fr; gap: 2px; }
+		}
+		@media (prefers-reduced-motion: reduce) {
+			.tile__img img { transition: none; }
+		}
+	</style>
+
+	{GoogleAnalyticsTag}
+</head>
+<body class="shop {select:FontFamily} {select:GridColumns} {select:TileRatio} {select:ImageFit} {select:ImageBlend}" id="{block:IndexPage}index{/block:IndexPage}{block:ItemPage}item{/block:ItemPage}{block:AboutPage}about{/block:AboutPage}{block:BlogPage}blog{/block:BlogPage}{block:ContactPage}contact{/block:ContactPage}{block:LawPage}law{/block:LawPage}{block:PrivacyPage}privacy{/block:PrivacyPage}{block:CommunityPage}community{/block:CommunityPage}">
+
+	{block:IndexPage}
+	<span id="max_page" style="display: none;">{MaxPageNumber}</span>
+	<span id="next_page" style="display: none;">{NextPageNumber}</span>
+	{/block:IndexPage}
+
+	{block:NotContactPage}
+	{block:AppsInformationBanner}
+	{AppsInformationBannerTag}
+	{/block:AppsInformationBanner}
+	{/block:NotContactPage}
+
+	<!-- ===== トップだけ：大きなショップ名 ===== -->
+	{block:IndexPage}{block:NoIndexPageCategory}{block:NoIndexPageSearch}
+	<section class="hero">
+		{block:text-IntroText}<p class="hero__intro">{text:IntroText}</p>{/block:text-IntroText}
+		{block:if-ShowHero}
+		<h1 class="wordmark"><a href="{IndexPageURL}"><span class="js-fit">{block:text-HeroText}{text:HeroText}{/block:text-HeroText}{block:not_text-HeroText}{ShopName}{/block:not_text-HeroText}</span></a></h1>
+		{/block:if-ShowHero}
+	</section>
+	{/block:NoIndexPageSearch}{/block:NoIndexPageCategory}{/block:IndexPage}
+
+	<!-- ===== ヘッダー ===== -->
+	<header class="siteHeader" id="siteHeader">
+		<div class="siteHeader__logo">
+			<a href="{IndexPageURL}">{block:text-SmallLogoText}{text:SmallLogoText}{/block:text-SmallLogoText}{block:not_text-SmallLogoText}{LogoTag}{/block:not_text-SmallLogoText}</a>
+		</div>
+
+		<nav class="siteNav" id="siteNav" aria-label="メニュー">
+			<div class="navCol navCol--products">
+				<span class="navLabel">{block:text-NavProducts}{text:NavProducts}{/block:text-NavProducts}</span>
+				{block:if-ShowAllLink}<span class="catNav catNav--all"><a href="{IndexPageURL}" class="js-navlink" data-home="1">{block:text-NavAll}{text:NavAll}{/block:text-NavAll}{block:not_text-NavAll}All{/block:not_text-NavAll}</a> </span>{/block:if-ShowAllLink}
+				{block:AppsItemCategory}<span class="catNav">{AppsItemCategoryCategoriesTag}</span>{/block:AppsItemCategory}
+			</div>
+			<div class="navCol">
+				<ul>
+					{block:AppsBlog}<li><a href="{BlogPageURL}" class="js-navlink">{block:text-NavNews}{text:NavNews}{/block:text-NavNews}{block:not_text-NavNews}News{/block:not_text-NavNews}</a></li>{/block:AppsBlog}
+					{block:text-ExLink1Name}<li><a href="{text:ExLink1URL}" target="_blank" rel="noopener">{text:ExLink1Name}</a></li>{/block:text-ExLink1Name}
+					{block:text-ExLink2Name}<li><a href="{text:ExLink2URL}" target="_blank" rel="noopener">{text:ExLink2Name}</a></li>{/block:text-ExLink2Name}
+				</ul>
+			</div>
+			<div class="navCol">
+				<ul>
+					<li><a href="{AboutPageURL}" class="js-navlink">{block:text-NavAbout}{text:NavAbout}{/block:text-NavAbout}{block:not_text-NavAbout}About{/block:not_text-NavAbout}</a></li>
+					{block:AppsCommunity}<li><a href="{CommunityPageURL}" class="js-navlink">Community</a></li>{/block:AppsCommunity}
+					{block:AppsCoinFunding}<li><a href="{CoinFundingPageURL}" class="js-navlink">Shop Coin</a></li>{/block:AppsCoinFunding}
+					<li><a href="{ContactPageURL}" class="js-navlink">{block:text-NavContact}{text:NavContact}{/block:text-NavContact}{block:not_text-NavContact}Contact{/block:not_text-NavContact}</a></li>
+				</ul>
+			</div>
+			<div class="navCol navCol--search">
+				{block:AppsSearch}
+				<form id="x_itemSearchForm" class="itemSearch" action="{SearchPageURL}" method="get" role="search">
+					<label class="visuallyHidden" for="searchField">商品を検索</label>
+					<input id="searchField" class="itemSearch__field" type="text" name="q" placeholder="Search" value="{IndexPageSearch}">
+					<button class="itemSearch__btn" type="submit">検索</button>
+				</form>
+				{/block:AppsSearch}
+				{block:AppsI18n}<div class="i18n">{AppsI18nTag}</div>{/block:AppsI18n}
+			</div>
+			<div class="navCol navCol--icons">
+				{block:ShopInstagramId}<a class="circle" href="https://www.instagram.com/{ShopInstagramId}" target="_blank" rel="noopener" aria-label="Instagram">IG</a>{/block:ShopInstagramId}
+				{block:ShopFacebookId}<a class="circle" href="https://www.facebook.com/{ShopFacebookId}" target="_blank" rel="noopener" aria-label="Facebook">FB</a>{/block:ShopFacebookId}
+				{block:ShopTwitterId}<a class="circle" href="https://x.com/{ShopTwitterId}" target="_blank" rel="noopener" aria-label="X">X</a>{/block:ShopTwitterId}
+			</div>
+		</nav>
+
+		<div class="headerRight">
+			{block:ShopInstagramId}<a class="circle" href="https://www.instagram.com/{ShopInstagramId}" target="_blank" rel="noopener" aria-label="Instagram">IG</a>{/block:ShopInstagramId}
+			{block:ShopFacebookId}<a class="circle" href="https://www.facebook.com/{ShopFacebookId}" target="_blank" rel="noopener" aria-label="Facebook">FB</a>{/block:ShopFacebookId}
+			<div class="cartLink">{BASEMenuTag}</div>
+		</div>
+
+		<button class="menuToggle" type="button" aria-expanded="false" aria-controls="siteNav">Menu</button>
+	</header>
+
+	<main id="main">
+
+	<!-- ===== 商品一覧（トップ・カテゴリ・検索） ===== -->
+	{block:IndexPage}
+	{block:ShopPublic}
+
+		{block:AppsItemCategory}
+		{block:IndexPageCategory}
+		<div class="pageHead">
+			<div class="bread">{BreadcrumbTag}</div>
+			<h1 class="pageTitle">{IndexPageCategory}</h1>
+			{block:HasAppsItemCategoryChildCategories}
+			<ul class="childCats">
+				{block:AppsItemCategoryChildCategories}
+				<li><a href="{AppsItemCategoryChildCategoryPageURL}">{AppsItemCategoryChildCategoryName}</a></li>
+				{/block:AppsItemCategoryChildCategories}
+			</ul>
+			{/block:HasAppsItemCategoryChildCategories}
+		</div>
+		{/block:IndexPageCategory}
+		{/block:AppsItemCategory}
+
+		{block:IndexPageSearch}
+		<div class="pageHead">
+			<p class="bread">{lang:ItemSearchResult}</p>
+			<h1 class="pageTitle">{IndexPageSearch}</h1>
+		</div>
+		{/block:IndexPageSearch}
+
+		{block:HasItems}
+		<section class="grid" id="itemGrid" aria-label="商品一覧">
+			{block:Items}
+			<article class="tile{block:NoItemStock} is-soldout{/block:NoItemStock}">
+				<a class="tile__link" href="{ItemPageURL}">
+					<div class="tile__meta">
+						<h2 class="tile__title">{ItemTitle}</h2>
+						{block:if-ShowPrice}
+						<p class="tile__price">
+							{block:NoItemProperPrice}<span>{ItemPrice}</span>{/block:NoItemProperPrice}
+							{block:HasItemProperPrice}<span class="sale">{ItemPrice}</span> <span class="discount">{ItemDiscountRate}</span>{/block:HasItemProperPrice}
+						</p>
+						{/block:if-ShowPrice}
+					</div>
+					<div class="tile__img">
+						{block:AppsItemLabel}{AppsItemLabelTag}{/block:AppsItemLabel}
+						<img src="{block:ItemImage1}{ItemImage1URL-640}{/block:ItemImage1}{block:NoItemImage1}{ItemNoImageURL}{/block:NoItemImage1}" alt="{ItemTitle}" loading="lazy">
+					</div>
+					<div class="tile__status">
+						{block:HasItemStock}
+						{block:ItemWatingForSale}<p>Coming soon</p>{/block:ItemWatingForSale}
+						{block:ItemEndOfSale}<p>Sold out</p>{/block:ItemEndOfSale}
+						{block:ItemPreOrder}<p>予約商品</p>{/block:ItemPreOrder}
+						{block:ItemLottery}<p>抽選販売</p>{/block:ItemLottery}
+						{block:ItemTakeout}<p>テイクアウト</p>{/block:ItemTakeout}
+						{block:ItemCommunityLimited}<p>会員限定</p>{/block:ItemCommunityLimited}
+						{/block:HasItemStock}
+						{block:NoItemStock}
+						{block:ItemWatingForSale}<p>Coming soon</p>{/block:ItemWatingForSale}
+						{block:ItemNowOnSale}<p>Sold out</p>{/block:ItemNowOnSale}
+						{block:ItemEndOfSale}<p>Sold out</p>{/block:ItemEndOfSale}
+						{block:ItemPreOrder}<p>予約商品</p>{/block:ItemPreOrder}
+						{/block:NoItemStock}
+					</div>
+				</a>
+			</article>
+			{/block:Items}
+		</section>
+
+		<div class="more" id="moreItems">
+			<button type="button" class="more__btn" id="moreItemsBtn">{block:text-MoreLabel}{text:MoreLabel}{/block:text-MoreLabel}{block:not_text-MoreLabel}More{/block:not_text-MoreLabel}</button>
+		</div>
+
+		<script type="text/javascript">
+			// 「もっと見る」：次のページの商品を読み込んで一覧の最後に足す
+			(function () {
+				var maxPage = Number($('#max_page').text());
+				var nextPage = Number($('#next_page').text());
+				var $more = $('#moreItems');
+				var $btn = $('#moreItemsBtn');
+				var loading = false;
+				if (!maxPage || nextPage > maxPage) { $more.hide(); return; }
+				$btn.on('click', function () {
+					if (loading) return;
+					loading = true;
+					$btn.prop('disabled', true);
+					$.ajax({
+						url: '{LoadItemsPageURL}' + nextPage + '{LoadItemsPageURLParams}',
+						dataType: 'html'
+					}).done(function (html) {
+						$('#itemGrid').append(html);
+						nextPage += 1;
+						$('#next_page').text(nextPage);
+						if (nextPage > maxPage) $more.hide();
+					}).always(function () {
+						loading = false;
+						$btn.prop('disabled', false);
+					});
+				});
+			})();
+		</script>
+		{/block:HasItems}
+
+		{block:NoItems}
+		<p class="empty">{lang:NoItemsMessage}</p>
+		{/block:NoItems}
+
+		{block:NoIndexPageCategory}{block:NoIndexPageSearch}
+		{block:AppsBlog}{block:if-ShowNews}
+		<section class="news" id="news" hidden>
+			<div class="sectionHead">
+				<h2>{block:text-NewsTitle}{text:NewsTitle}{/block:text-NewsTitle}{block:not_text-NewsTitle}News{/block:not_text-NewsTitle}</h2>
+				<a href="{BlogPageURL}">View all</a>
+			</div>
+			<ul class="news__list" id="newsList"></ul>
+		</section>
+		<script type="text/javascript">
+			// ブログのRSSから最新5件を表示
+			$(function () {
+				$.ajax({ url: '{BlogFeedPageURL}', type: 'GET', dataType: 'xml' }).done(function (xml) {
+					var $list = $('#newsList');
+					$('item', xml).slice(0, 5).each(function () {
+						var d = new Date($('pubDate', this).text());
+						var date = isNaN(d) ? '' : d.getFullYear() + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + ('0' + d.getDate()).slice(-2);
+						var $a = $('<a>').attr('href', $('link', this).text());
+						$('<span class="date">').text(date).appendTo($a);
+						$('<span class="title">').text($('title', this).text()).appendTo($a);
+						$('<li>').append($a).appendTo($list);
+					});
+					if ($list.children().length) $('#news').prop('hidden', false);
+				});
+			});
+		</script>
+		{/block:if-ShowNews}{/block:AppsBlog}
+		{/block:NoIndexPageSearch}{/block:NoIndexPageCategory}
+
+	{/block:ShopPublic}
+
+	{block:NotShopPublic}
+	<p class="notPublic">{lang:NotShopPublicMessage}</p>
+	{/block:NotShopPublic}
+	{/block:IndexPage}
+
+	<!-- ===== 商品詳細 ===== -->
+	{block:ItemPage}
+	{IllegalReportMessageTag}
+	<article class="product">
+		<div class="product__gallery" id="gallery">
+			<figure class="product__img"><img src="{block:ItemImage1}{ItemImage1URL-origin}{/block:ItemImage1}{block:NoItemImage1}{ItemNoImageURL}{/block:NoItemImage1}" alt="{ItemTitle}"></figure>
+			{block:ItemImage2}<figure class="product__img"><img src="{ItemImage2URL-origin}" alt="{ItemTitle} 2" loading="lazy"></figure>{/block:ItemImage2}
+			{block:ItemImage3}<figure class="product__img"><img src="{ItemImage3URL-origin}" alt="{ItemTitle} 3" loading="lazy"></figure>{/block:ItemImage3}
+			{block:ItemImage4}<figure class="product__img"><img src="{ItemImage4URL-origin}" alt="{ItemTitle} 4" loading="lazy"></figure>{/block:ItemImage4}
+			{block:ItemImage5}<figure class="product__img"><img src="{ItemImage5URL-origin}" alt="{ItemTitle} 5" loading="lazy"></figure>{/block:ItemImage5}
+			{block:ItemImage6}<figure class="product__img"><img src="{ItemImage6URL-origin}" alt="{ItemTitle} 6" loading="lazy"></figure>{/block:ItemImage6}
+			{block:ItemImage7}<figure class="product__img"><img src="{ItemImage7URL-origin}" alt="{ItemTitle} 7" loading="lazy"></figure>{/block:ItemImage7}
+			{block:ItemImage8}<figure class="product__img"><img src="{ItemImage8URL-origin}" alt="{ItemTitle} 8" loading="lazy"></figure>{/block:ItemImage8}
+			{block:ItemImage9}<figure class="product__img"><img src="{ItemImage9URL-origin}" alt="{ItemTitle} 9" loading="lazy"></figure>{/block:ItemImage9}
+			{block:ItemImage10}<figure class="product__img"><img src="{ItemImage10URL-origin}" alt="{ItemTitle} 10" loading="lazy"></figure>{/block:ItemImage10}
+			{block:ItemImage11}<figure class="product__img"><img src="{ItemImage11URL-origin}" alt="{ItemTitle} 11" loading="lazy"></figure>{/block:ItemImage11}
+			{block:ItemImage12}<figure class="product__img"><img src="{ItemImage12URL-origin}" alt="{ItemTitle} 12" loading="lazy"></figure>{/block:ItemImage12}
+			{block:ItemImage13}<figure class="product__img"><img src="{ItemImage13URL-origin}" alt="{ItemTitle} 13" loading="lazy"></figure>{/block:ItemImage13}
+			{block:ItemImage14}<figure class="product__img"><img src="{ItemImage14URL-origin}" alt="{ItemTitle} 14" loading="lazy"></figure>{/block:ItemImage14}
+			{block:ItemImage15}<figure class="product__img"><img src="{ItemImage15URL-origin}" alt="{ItemTitle} 15" loading="lazy"></figure>{/block:ItemImage15}
+			{block:ItemImage16}<figure class="product__img"><img src="{ItemImage16URL-origin}" alt="{ItemTitle} 16" loading="lazy"></figure>{/block:ItemImage16}
+			{block:ItemImage17}<figure class="product__img"><img src="{ItemImage17URL-origin}" alt="{ItemTitle} 17" loading="lazy"></figure>{/block:ItemImage17}
+			{block:ItemImage18}<figure class="product__img"><img src="{ItemImage18URL-origin}" alt="{ItemTitle} 18" loading="lazy"></figure>{/block:ItemImage18}
+			{block:ItemImage19}<figure class="product__img"><img src="{ItemImage19URL-origin}" alt="{ItemTitle} 19" loading="lazy"></figure>{/block:ItemImage19}
+			{block:ItemImage20}<figure class="product__img"><img src="{ItemImage20URL-origin}" alt="{ItemTitle} 20" loading="lazy"></figure>{/block:ItemImage20}
+		</div>
+
+		<div class="product__info">
+			<div class="product__sticky">
+				<a class="product__back" href="{IndexPageURL}">← {block:text-NavAll}{text:NavAll}{/block:text-NavAll}{block:not_text-NavAll}All{/block:not_text-NavAll}</a>
+				<h1 class="product__title">{ItemTitle}{block:AppsDownload}{block:ItemDigitalContent} ({ItemDigitalContent}){/block:ItemDigitalContent}{/block:AppsDownload}</h1>
+
+				<div class="product__price">
+					<h3>
+						{block:NoItemProperPrice}<span>{ItemPrice}</span>{/block:NoItemProperPrice}
+						{block:HasItemProperPrice}<span class="proper">{ItemProperPrice}</span><span class="sale">{ItemPrice}</span><span class="discount">{ItemDiscountRate}</span>{/block:HasItemProperPrice}
+					</h3>
+					<div class="itemSaleStatus">
+						{block:HasItemStock}
+						{block:ItemWatingForSale}<p>Coming soon</p>{/block:ItemWatingForSale}
+						{block:ItemEndOfSale}<p>Sold out</p>{/block:ItemEndOfSale}
+						{/block:HasItemStock}
+						{block:NoItemStock}
+						{block:ItemWatingForSale}<p>Coming soon</p>{/block:ItemWatingForSale}
+						{block:ItemNowOnSale}<p>Sold out</p>{/block:ItemNowOnSale}
+						{block:ItemEndOfSale}<p>Sold out</p>{/block:ItemEndOfSale}
+						{/block:NoItemStock}
+					</div>
+				</div>
+
+				{block:PurchaseForm}
+				{ItemSelectTag}
+				{AppsAgeVerificationWarningTag}
+				{block:ItemCommunityLimited}{CommunityPurchaseButton}{/block:ItemCommunityLimited}
+				{PurchaseButton}
+				{/block:PurchaseForm}
+
+				<div class="product__desc">{ItemDetail}</div>
+				{ItemAttentionTag}
+
+				{block:AppsItemDetailCustom}
+				<div class="product__custom">
+					{AdditionalItemDetail}
+					{AdditionalItemDetailDefaultCssAndJs}
+				</div>
+				{/block:AppsItemDetailCustom}
+
+				<div class="product__meta">
+					<a href="https://x.com/intent/post?url={ItemRedirectUrl}" target="_blank" rel="noopener">Share on X</a>
+					<a href="https://www.facebook.com/sharer/sharer.php?u={ItemRedirectUrl}" target="_blank" rel="noopener">Share on Facebook</a>
+					{EmbedWidgetTag}
+					<div class="report">{IllegalReportTag}</div>
+				</div>
+			</div>
+		</div>
+	</article>
+
+	<section class="related">
+		<div class="sectionHead"><h2>Related Items</h2></div>
+		<div class="grid">
+			{block:RelatedItems}
+			<article class="tile">
+				<a class="tile__link" href="{RelatedItemPageURL}">
+					<div class="tile__meta">
+						<h2 class="tile__title">{RelatedItemTitle}</h2>
+						{block:if-ShowPrice}<p class="tile__price">{RelatedItemPrice}</p>{/block:if-ShowPrice}
+					</div>
+					<div class="tile__img"><img src="{RelatedItemImageURL-640}" alt="{RelatedItemTitle}" loading="lazy"></div>
+				</a>
+			</article>
+			{/block:RelatedItems}
+		</div>
+	</section>
+
+	{block:AppsReview}
+	<section class="textPage">{AppsReviewTag}</section>
+	{/block:AppsReview}
+
+	<script type="text/javascript">
+		$(function () {
+			// 販売期間・予約・抽選・テイクアウトAppの表示を価格の下へ
+			$('.product__price').after($('.salesPeriod--term, .salesPeriod--willStart, .salesPeriod--willEnd, .salesPeriod--finish, .salesPeriod--available, .preOrder, .lottery, .takeout'));
+			// 関連商品がなければ見出しごと消す
+			if (!$('.related .tile').length) $('.related').remove();
+		});
+	</script>
+	{/block:ItemPage}
+
+	<!-- ===== About ===== -->
+	{block:AboutPage}
+	<div class="pageHead"><h1 class="pageTitle">{block:text-AboutTitle}{text:AboutTitle}{/block:text-AboutTitle}{block:not_text-AboutTitle}About{/block:not_text-AboutTitle}</h1></div>
+	<div class="textPage">
+		<figure class="aboutImage" id="aboutImage"><img src="{image:AboutImage}" alt=""></figure>
+		<section class="textRow">
+			<h2 class="textRow__label">{block:text-AboutSubTitle1}{text:AboutSubTitle1}{/block:text-AboutSubTitle1}</h2>
+			<div class="textRow__body">{ShopIntroduction}</div>
+		</section>
+		{block:text-AboutSubTitle2}
+		<section class="textRow">
+			<h2 class="textRow__label">{text:AboutSubTitle2}</h2>
+			<div class="textRow__body">{text:AboutText2}</div>
+		</section>
+		{/block:text-AboutSubTitle2}
+		{block:text-FaqQ1}
+		<section class="textRow" id="faq">
+			<h2 class="textRow__label">{block:text-FaqTitle}{text:FaqTitle}{/block:text-FaqTitle}{block:not_text-FaqTitle}FAQ{/block:not_text-FaqTitle}</h2>
+			<dl class="textRow__body faq">
+				<dt>Q. {text:FaqQ1}</dt><dd>A. {text:FaqA1}</dd>
+				{block:text-FaqQ2}<dt>Q. {text:FaqQ2}</dt><dd>A. {text:FaqA2}</dd>{/block:text-FaqQ2}
+				{block:text-FaqQ3}<dt>Q. {text:FaqQ3}</dt><dd>A. {text:FaqA3}</dd>{/block:text-FaqQ3}
+				{block:text-FaqQ4}<dt>Q. {text:FaqQ4}</dt><dd>A. {text:FaqA4}</dd>{/block:text-FaqQ4}
+				{block:text-FaqQ5}<dt>Q. {text:FaqQ5}</dt><dd>A. {text:FaqA5}</dd>{/block:text-FaqQ5}
+			</dl>
+		</section>
+		{/block:text-FaqQ1}
+	</div>
+	<script type="text/javascript">
+		// About画像が未設定なら枠ごと消す
+		$(function () {
+			var src = $('#aboutImage img').attr('src') || '';
+			if (src === '' || src.indexOf('/img/1px.png') !== -1) $('#aboutImage').remove();
+		});
+	</script>
+	{/block:AboutPage}
+
+	<!-- ===== ブログ ===== -->
+	{block:BlogPage}
+	<div class="pageHead"><h1 class="pageTitle">{block:text-NavNews}{text:NavNews}{/block:text-NavNews}{block:not_text-NavNews}News{/block:not_text-NavNews}</h1></div>
+	<div class="textPage"><div class="contentBody blogBody">{BlogContentsTag}</div></div>
+	<script type="text/javascript">
+		$(function () {
+			// 一覧では見出し画像をタイトルの上へ
+			$('.blog_inner').each(function () {
+				$(this).find('.blog_head_image').insertBefore($(this).find('.blog_title')).removeClass('hide');
+			});
+		});
+	</script>
+	{/block:BlogPage}
+
+	<!-- ===== お問い合わせ ===== -->
+	{block:ContactPage}
+	<div class="pageHead"><h1 class="pageTitle">{block:text-NavContact}{text:NavContact}{/block:text-NavContact}{block:not_text-NavContact}Contact{/block:not_text-NavContact}</h1></div>
+	<div class="textPage"><div class="contentBody">{ContactContentsTag}</div></div>
+	{/block:ContactPage}
+
+	<!-- ===== プライバシーポリシー・特商法 ===== -->
+	{block:PrivacyPage}
+	<div class="pageHead"><h1 class="pageTitle">Privacy</h1></div>
+	<div class="textPage"><div class="contentBody">{PrivacyContentsTag}</div></div>
+	{/block:PrivacyPage}
+
+	{block:LawPage}
+	<div class="pageHead"><h1 class="pageTitle">Legal</h1></div>
+	<div class="textPage"><div class="contentBody">{LawContentsTag}</div></div>
+	{/block:LawPage}
+
+	<!-- ===== コミュニティApp ===== -->
+	{block:CommunityPage}
+	<div class="pageHead"><h1 class="pageTitle">Community</h1></div>
+	<div class="textPage"><div class="contentBody">{CommunityContentsTag}</div></div>
+	{/block:CommunityPage}
+
+	</main>
+
+	<!-- ===== メルマガApp ===== -->
+	{block:AppsMailMagazine}
+	<section class="mailMag">
+		<div class="mailMag__inner">
+			<div class="mailMag__text">
+				<h2>{block:text-MailMagTitle}{text:MailMagTitle}{/block:text-MailMagTitle}</h2>
+				<p>{block:text-MailMagDesc}{text:MailMagDesc}{/block:text-MailMagDesc}</p>
+			</div>
+			<div class="mailMag__form">{MailMagazineSubscribeTag}</div>
+		</div>
+	</section>
+	{/block:AppsMailMagazine}
+
+	<!-- ===== フッター ===== -->
+	<footer class="siteFooter">
+		<div class="footer__grid">
+			<div>
+				<span class="navLabel">Shop</span>
+				<ul>
+					<li><a href="{IndexPageURL}">{block:text-NavAll}{text:NavAll}{/block:text-NavAll}{block:not_text-NavAll}All{/block:not_text-NavAll}</a></li>
+					{block:AppsBlog}<li><a href="{BlogPageURL}">{block:text-NavNews}{text:NavNews}{/block:text-NavNews}{block:not_text-NavNews}News{/block:not_text-NavNews}</a></li>{/block:AppsBlog}
+					<li><a href="{AboutPageURL}">{block:text-NavAbout}{text:NavAbout}{/block:text-NavAbout}{block:not_text-NavAbout}About{/block:not_text-NavAbout}</a></li>
+					<li><a href="{ContactPageURL}">{block:text-NavContact}{text:NavContact}{/block:text-NavContact}{block:not_text-NavContact}Contact{/block:not_text-NavContact}</a></li>
+				</ul>
+			</div>
+			<div>
+				<span class="navLabel">Follow</span>
+				<ul>
+					{block:ShopInstagramId}<li><a href="https://www.instagram.com/{ShopInstagramId}" target="_blank" rel="noopener">Instagram</a></li>{/block:ShopInstagramId}
+					{block:ShopFacebookId}<li><a href="https://www.facebook.com/{ShopFacebookId}" target="_blank" rel="noopener">Facebook</a></li>{/block:ShopFacebookId}
+					{block:ShopTwitterId}<li><a href="https://x.com/{ShopTwitterId}" target="_blank" rel="noopener">X</a></li>{/block:ShopTwitterId}
+					{block:ShopLineId}<li><a href="https://line.me/R/ti/p/%40{ShopLineId}" target="_blank" rel="noopener">LINE</a></li>{/block:ShopLineId}
+					{block:ShopYoutubeId}<li><a href="{ShopYoutubeId}" target="_blank" rel="noopener">YouTube</a></li>{/block:ShopYoutubeId}
+					{block:ShopTiktokId}<li><a href="https://www.tiktok.com/@{ShopTiktokId}" target="_blank" rel="noopener">TikTok</a></li>{/block:ShopTiktokId}
+					{block:ShopNoteId}<li><a href="https://note.com/{ShopNoteId}" target="_blank" rel="noopener">note</a></li>{/block:ShopNoteId}
+					{block:text-ExLink1Name}<li><a href="{text:ExLink1URL}" target="_blank" rel="noopener">{text:ExLink1Name}</a></li>{/block:text-ExLink1Name}
+					{block:text-ExLink2Name}<li><a href="{text:ExLink2URL}" target="_blank" rel="noopener">{text:ExLink2Name}</a></li>{/block:text-ExLink2Name}
+				</ul>
+			</div>
+			<div>
+				<span class="navLabel">Legal</span>
+				<ul>
+					<li><a href="{PrivacyPageURL}">{lang:Privacy}</a></li>
+					<li><a href="{LawPageURL}">{lang:Law}</a></li>
+				</ul>
+			</div>
+			<div>
+				{block:AppsI18n}<span class="navLabel">Language / Currency</span><div class="i18n">{AppsI18nTag}</div>{/block:AppsI18n}
+			</div>
+		</div>
+
+		{block:if-FooterWordmark}
+		<p class="wordmark footer__wordmark" aria-hidden="true"><span class="js-fit">{block:text-HeroText}{text:HeroText}{/block:text-HeroText}{block:not_text-HeroText}{ShopName}{/block:not_text-HeroText}</span></p>
+		{/block:if-FooterWordmark}
+
+		<div class="footer__bottom">
+			<small>&copy; {ShopName}</small>
+			<div class="poweredBy">{BASEMenuTag}</div>
+		</div>
+	</footer>
+
+	<input id="base_url" type="hidden" value="{ShopURL}" />
+
+	<script type="text/javascript">
+		(function ($) {
+			// 大きな文字を画面幅ぴったりに合わせる
+			function fitText() {
+				$('.js-fit').each(function () {
+					var el = this;
+					var box = $(el).closest('.wordmark')[0];
+					if (!box) return;
+					el.style.fontSize = '100px';
+					var w = el.getBoundingClientRect().width;
+					var avail = box.clientWidth;
+					if (!w || !avail) return;
+					el.style.fontSize = Math.floor(100 * avail / w * 0.995 * 100) / 100 + 'px';
+				});
+			}
+			fitText();
+			$(window).on('load resize orientationchange', fitText);
+			if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitText);
+
+			// スマホのメニュー開閉
+			$('.menuToggle').on('click', function () {
+				var $h = $('#siteHeader');
+				var open = !$h.hasClass('is-open');
+				$h.toggleClass('is-open', open);
+				$(this).attr('aria-expanded', open).text(open ? 'Close' : 'Menu');
+				$('body').css('overflow', open ? 'hidden' : '');
+			});
+
+			// 今いるページのリンクを枠で囲む
+			$(function () {
+				var here = location.href.split('#')[0].split('?')[0].replace(/\/$/, '');
+				var isTop = $('body').attr('id') === 'index' && !$('.pageHead').length;
+				$('.siteNav a').each(function () {
+					var href = (this.href || '').split('#')[0].split('?')[0].replace(/\/$/, '');
+					var home = $(this).data('home');
+					if ((home && isTop) || (!home && href && href === here)) {
+						$(this).addClass('is-current').attr('aria-current', 'page');
+					}
+				});
+			});
+		})(jQuery);
+	</script>
+
+	{block:ItemPage}
+	<div id="fb-root"></div>
+	{/block:ItemPage}
+</body>
+</html>
+{/block:NotLoadItemsPage}
+{block:LoadItemsPage}
+{block:Items}
+<article class="tile{block:NoItemStock} is-soldout{/block:NoItemStock}">
+	<a class="tile__link" href="{ItemPageURL}">
+		<div class="tile__meta">
+			<h2 class="tile__title">{ItemTitle}</h2>
+			{block:if-ShowPrice}
+			<p class="tile__price">
+				{block:NoItemProperPrice}<span>{ItemPrice}</span>{/block:NoItemProperPrice}
+				{block:HasItemProperPrice}<span class="sale">{ItemPrice}</span> <span class="discount">{ItemDiscountRate}</span>{/block:HasItemProperPrice}
+			</p>
+			{/block:if-ShowPrice}
+		</div>
+		<div class="tile__img">
+			{block:AppsItemLabel}{AppsItemLabelTag}{/block:AppsItemLabel}
+			<img src="{block:ItemImage1}{ItemImage1URL-640}{/block:ItemImage1}{block:NoItemImage1}{ItemNoImageURL}{/block:NoItemImage1}" alt="{ItemTitle}" loading="lazy">
+		</div>
+		<div class="tile__status">
+			{block:HasItemStock}
+			{block:ItemWatingForSale}<p>Coming soon</p>{/block:ItemWatingForSale}
+			{block:ItemEndOfSale}<p>Sold out</p>{/block:ItemEndOfSale}
+			{block:ItemPreOrder}<p>予約商品</p>{/block:ItemPreOrder}
+			{block:ItemLottery}<p>抽選販売</p>{/block:ItemLottery}
+			{block:ItemTakeout}<p>テイクアウト</p>{/block:ItemTakeout}
+			{block:ItemCommunityLimited}<p>会員限定</p>{/block:ItemCommunityLimited}
+			{/block:HasItemStock}
+			{block:NoItemStock}
+			{block:ItemWatingForSale}<p>Coming soon</p>{/block:ItemWatingForSale}
+			{block:ItemNowOnSale}<p>Sold out</p>{/block:ItemNowOnSale}
+			{block:ItemEndOfSale}<p>Sold out</p>{/block:ItemEndOfSale}
+			{block:ItemPreOrder}<p>予約商品</p>{/block:ItemPreOrder}
+			{/block:NoItemStock}
+		</div>
+	</a>
+</article>
+{/block:Items}
+{/block:LoadItemsPage}
