@@ -244,6 +244,10 @@
 		.circle:hover { background: var(--fg); color: var(--bg); text-decoration: none; }
 
 		/* カート（{BASEMenuTag}）：アイコンを文字にする */
+		/* BASEのcommon.cssは #baseMenu を画面右上に固定するので、ヘッダーの中に戻す */
+		.cartLink #baseMenu, .poweredBy #baseMenu { position: static !important; top: auto !important; right: auto !important; z-index: auto !important; }
+		.cartLink #baseMenu > ul > li a, .cartLink #baseMenu > ul > li a:hover,
+		.poweredBy #baseMenu > ul > li a, .poweredBy #baseMenu > ul > li a:hover { background: transparent; box-shadow: none; margin: 0; }
 		.cartLink #baseMenu ul { display: flex; margin: 0; padding: 0; }
 		.cartLink #baseMenu li { float: none; margin: 0; padding: 0; list-style: none; }
 		.cartLink #baseMenu li.base { display: none; }
@@ -255,9 +259,12 @@
 			padding: 0 10px;
 			border: 1px solid currentColor;
 			border-radius: 12px;
+			color: var(--fg);
 			font-size: 10px;
 			font-weight: 600;
+			line-height: 1;
 		}
+		.cartLink #baseMenu li.cart a:hover { padding: 0 10px; background: var(--fg); color: var(--bg); text-decoration: none; }
 		.cartLink #baseMenu li.cart a::before { content: "Cart"; }
 		.cartLink #baseMenu li.cart img { display: none; }
 		.cartLink #baseMenu .cart-badge {
@@ -519,6 +526,7 @@
 		.poweredBy #baseMenu ul { display: flex; margin: 0; padding: 0; }
 		.poweredBy #baseMenu li { float: none; list-style: none; margin: 0; }
 		.poweredBy #baseMenu li.cart { display: none; }
+		.poweredBy #baseMenu > ul > li a { padding: 0; }
 		.poweredBy #baseMenu li.base img { height: 16px; width: auto; }
 
 		.informationBanner { position: relative; z-index: 60; }
@@ -627,7 +635,7 @@
 
 	<!-- ===== ヘッダー ===== -->
 	<header class="siteHeader" id="siteHeader">
-		<div class="siteHeader__logo">
+		<div class="siteHeader__logo" data-shop-name="{ShopName}">
 			<a href="{IndexPageURL}">{block:text-SmallLogoText}{text:SmallLogoText}{/block:text-SmallLogoText}{block:not_text-SmallLogoText}{LogoTag}{/block:not_text-SmallLogoText}</a>
 		</div>
 
@@ -1085,6 +1093,12 @@
 			fitText();
 			$(window).on('load resize orientationchange', fitText);
 			if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitText);
+
+			// ロゴ画像も文字もない（空白だけ）ときはショップ名を出す
+			$('.siteHeader__logo').each(function () {
+				var $a = $(this).children('a');
+				if (!$a.find('img').length && !$.trim($a.text())) $a.text($(this).data('shopName'));
+			});
 
 			// スマホのメニュー開閉
 			$('.menuToggle').on('click', function () {
