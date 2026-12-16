@@ -192,10 +192,19 @@
 			background-color: var(--bg);
 			display: grid;
 			grid-template-columns: minmax(120px, 1fr) 2fr 1fr 1fr 1fr auto;
+			grid-template-areas:
+				"logo . . links search right"
+				"cats cats cats cats cats cats";
 			gap: 0 18px;
 			align-items: start;
 			padding: 10px var(--gap) 18px;
 		}
+		/* 1段目：ロゴ・About/Contact/News・検索・カート　2段目：商品カテゴリ（左寄せ） */
+		.siteHeader__logo { grid-area: logo; }
+		.navCol--links { grid-area: links; }
+		.navCol--search { grid-area: search; }
+		.headerRight { grid-area: right; }
+		.navCol--products { grid-area: cats; margin-top: 12px; }
 		.siteHeader__logo { font-size: 24px; font-weight: 500; letter-spacing: -.04em; line-height: 1; }
 		.siteHeader__logo img { max-height: 28px; width: auto; }
 		.siteHeader__logo .logoText { color: inherit !important; }
@@ -534,12 +543,18 @@
 		/* ---------- responsive ---------- */
 		@media (max-width: 1100px) {
 			.grid, .cols3 .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-			.siteHeader { grid-template-columns: minmax(110px, 1fr) 2fr 1fr 1fr auto; }
-			.navCol--search { display: none; }
+			.siteHeader {
+				grid-template-columns: minmax(110px, 1fr) 1fr 1fr auto;
+				grid-template-areas:
+					"logo links search right"
+					"cats cats cats cats";
+			}
 		}
 		@media (max-width: 860px) {
 			body { font-size: 13px; }
-			.siteHeader { grid-template-columns: 1fr auto auto; gap: 0 8px; padding: 10px var(--gap); align-items: center; }
+			.siteHeader { grid-template-columns: 1fr auto auto; grid-template-areas: none; gap: 0 8px; padding: 10px var(--gap); align-items: center; }
+			.siteHeader > *, .siteNav > * { grid-area: auto; }
+			.navCol--products { margin-top: 0; }
 			.siteHeader__logo { font-size: 22px; }
 			.headerRight { order: 2; }
 			.headerRight .circle { display: none; }
@@ -645,19 +660,15 @@
 				{block:if-ShowAllLink}<span class="catNav catNav--all"><a href="{IndexPageURL}" class="js-navlink" data-home="1">{block:text-NavAll}{text:NavAll}{/block:text-NavAll}{block:not_text-NavAll}All{/block:not_text-NavAll}</a> </span>{/block:if-ShowAllLink}
 				{block:AppsItemCategory}<span class="catNav">{AppsItemCategoryCategoriesTag}</span>{/block:AppsItemCategory}
 			</div>
-			<div class="navCol">
-				<ul>
-					{block:AppsBlog}<li><a href="{BlogPageURL}" class="js-navlink">{block:text-NavNews}{text:NavNews}{/block:text-NavNews}{block:not_text-NavNews}News{/block:not_text-NavNews}</a></li>{/block:AppsBlog}
-					{block:text-ExLink1Name}<li><a href="{text:ExLink1URL}" target="_blank" rel="noopener">{text:ExLink1Name}</a></li>{/block:text-ExLink1Name}
-					{block:text-ExLink2Name}<li><a href="{text:ExLink2URL}" target="_blank" rel="noopener">{text:ExLink2Name}</a></li>{/block:text-ExLink2Name}
-				</ul>
-			</div>
-			<div class="navCol">
+			<div class="navCol navCol--links">
 				<ul>
 					<li><a href="{AboutPageURL}" class="js-navlink">{block:text-NavAbout}{text:NavAbout}{/block:text-NavAbout}{block:not_text-NavAbout}About{/block:not_text-NavAbout}</a></li>
 					{block:AppsCommunity}<li><a href="{CommunityPageURL}" class="js-navlink">Community</a></li>{/block:AppsCommunity}
 					{block:AppsCoinFunding}<li><a href="{CoinFundingPageURL}" class="js-navlink">Shop Coin</a></li>{/block:AppsCoinFunding}
 					<li><a href="{ContactPageURL}" class="js-navlink">{block:text-NavContact}{text:NavContact}{/block:text-NavContact}{block:not_text-NavContact}Contact{/block:not_text-NavContact}</a></li>
+					{block:AppsBlog}<li><a href="{BlogPageURL}" class="js-navlink">{block:text-NavNews}{text:NavNews}{/block:text-NavNews}{block:not_text-NavNews}News{/block:not_text-NavNews}</a></li>{/block:AppsBlog}
+					{block:text-ExLink1Name}<li><a href="{text:ExLink1URL}" target="_blank" rel="noopener">{text:ExLink1Name}</a></li>{/block:text-ExLink1Name}
+					{block:text-ExLink2Name}<li><a href="{text:ExLink2URL}" target="_blank" rel="noopener">{text:ExLink2Name}</a></li>{/block:text-ExLink2Name}
 				</ul>
 			</div>
 			<div class="navCol navCol--search">
