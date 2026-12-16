@@ -54,7 +54,8 @@
 	<!-- ナビゲーション -->
 	<meta name="text:SmallLogoText" content="" label="[ヘッダー]左上のロゴ文字（空欄ならBASEのロゴ設定）">
 	<meta name="text:NavProducts" content="Products:" label="[ヘッダー]商品カテゴリの見出し">
-	<meta name="if:ShowAllLink" content="1" label="[ヘッダー]「すべての商品」リンクを先頭に表示">
+	<meta name="if:ShowAllLink" content="1" label="[ヘッダー]「すべての商品」リンクを先頭に表示（「ALL」カテゴリがあれば1つにまとめる）">
+	<meta name="if:HideParentCats" content="1" label="[ヘッダー]子カテゴリがある親カテゴリ名（例：FURNITURE）を隠す">
 	<meta name="text:NavAll" content="All" label="[ヘッダー]すべての商品のリンク名">
 	<meta name="text:NavNews" content="News" label="[ヘッダー]ブログのリンク名">
 	<meta name="text:NavAbout" content="About" label="[ヘッダー]Aboutのリンク名">
@@ -216,6 +217,9 @@
 		.catNav, .catNav ul, .catNav li { display: inline; }
 		.catNav li { margin-right: .45em; }
 		.catNav .appsItemCategoryTag_lowerLink { color: var(--sub); }
+		/* 子カテゴリがある親カテゴリ名を隠し、子カテゴリを同じ並びに出す */
+		.hide-parent-cats .catNav .appsItemCategoryTag_child > a:not(:last-child) { display: none; }
+		.hide-parent-cats .catNav .appsItemCategoryTag_lowerLink { color: inherit; }
 		.is-current {
 			box-shadow: inset 0 0 0 1px currentColor;
 			padding: 0 .2em;
@@ -586,6 +590,7 @@
 			.navLabel { display: block; font-size: 11px; color: var(--sub); letter-spacing: 0; margin-bottom: 4px; }
 			.catNav, .catNav ul, .catNav li { display: block; }
 			.catNav .appsItemCategoryTag_lowerchild { padding-left: 1em; }
+			.hide-parent-cats .catNav .appsItemCategoryTag_lowerchild { padding-left: 0; }
 			.itemSearch__field { max-width: none; border-bottom: 1px solid currentColor; padding: 4px 0; }
 			.navCol--icons { display: flex; gap: 6px; }
 			.navCol--icons .circle { width: 34px; height: 34px; font-size: 10px; }
@@ -625,7 +630,7 @@
 
 	{GoogleAnalyticsTag}
 </head>
-<body class="shop {select:FontFamily} {select:GridColumns} {select:TileRatio} {select:ImageFit} {select:ImageBlend}" id="{block:IndexPage}index{/block:IndexPage}{block:ItemPage}item{/block:ItemPage}{block:AboutPage}about{/block:AboutPage}{block:BlogPage}blog{/block:BlogPage}{block:ContactPage}contact{/block:ContactPage}{block:LawPage}law{/block:LawPage}{block:PrivacyPage}privacy{/block:PrivacyPage}{block:CommunityPage}community{/block:CommunityPage}">
+<body class="shop {block:if-HideParentCats}hide-parent-cats {/block:if-HideParentCats}{select:FontFamily} {select:GridColumns} {select:TileRatio} {select:ImageFit} {select:ImageBlend}" id="{block:IndexPage}index{/block:IndexPage}{block:ItemPage}item{/block:ItemPage}{block:AboutPage}about{/block:AboutPage}{block:BlogPage}blog{/block:BlogPage}{block:ContactPage}contact{/block:ContactPage}{block:LawPage}law{/block:LawPage}{block:PrivacyPage}privacy{/block:PrivacyPage}{block:CommunityPage}community{/block:CommunityPage}">
 
 	{block:IndexPage}
 	<span id="max_page" style="display: none;">{MaxPageNumber}</span>
@@ -1110,6 +1115,13 @@
 				var $a = $(this).children('a');
 				if (!$a.find('img').length && !$.trim($a.text())) $a.text($(this).data('shopName'));
 			});
+
+			// 「すべての商品」リンクがあるときは、同じ意味の「ALL」カテゴリをナビから外す
+			if ($('.catNav--all').length) {
+				$('.siteNav #appsItemCategoryTag > li > a').filter(function () {
+					return /^\s*(all|すべて|全て|全商品)\s*$/i.test($(this).text());
+				}).closest('li').remove();
+			}
 
 			// スマホのメニュー開閉
 			$('.menuToggle').on('click', function () {
